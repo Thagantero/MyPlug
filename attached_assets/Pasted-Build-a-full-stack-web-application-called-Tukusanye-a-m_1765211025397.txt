@@ -1,0 +1,128 @@
+Build a full-stack web application called “Tukusanye” — a marketplace for technicians and handy-job professionals.
+
+The platform allows service providers (plumbers, electricians, masons, carpenters, mechanics, tutors, chefs, drivers, painters, etc.) to create profiles, and customers to find, search, and contact them.
+
+🎯 PROJECT REQUIREMENTS
+
+Build the project using the following:
+
+Frontend: React + TailwindCSS
+
+Backend: Node.js + Express
+
+Database: SQLite or PostgreSQL (choose the easiest for Replit)
+
+API style: REST
+
+Authentication: JWT-based + email login (simple)
+
+Deploy: Use Replit’s built-in server
+
+🎨 CORE FEATURES TO IMPLEMENT
+1. Technician Profiles
+
+Photo
+
+Full name
+
+Category (plumber, electrician, tutor, driver, mechanic, etc.)
+
+Skills list
+
+Experience (years)
+
+Pricing range
+
+Location (town + district)
+
+Portfolio images
+
+Verification status
+
+Ratings (average score)
+
+2. Customer Accounts
+
+Create account
+
+Search technicians
+
+Write reviews
+
+Post job requests
+
+Send messages
+
+3. Search & Filtering
+
+Filter by skill category
+
+Filter by location
+
+Filter by rating
+
+Filter by price range
+
+“Nearby technicians” (simple location text match)
+
+4. Job Posting Board
+
+Customers post jobs (title, description, budget, location)
+
+Technicians apply
+
+5. Messaging System
+
+Simple in-app chat (text only to start)
+
+6. Technician Verification
+
+Upload ID photo
+
+Admin panel approves
+
+7. Reviews & Ratings
+
+1–5 stars
+
+Text reviews
+
+Attach images (optional)
+
+8. Admin Dashboard
+
+Manage users
+
+Approve technicians
+
+Remove fake profiles
+
+View analytics
+
+💰 MONETIZATION FEATURES
+
+Implement these as placeholder endpoints for now:
+
+1. Technician Subscription Tiers
+
+Free (basic listing)
+
+Premium (priority listing + more photos)
+
+2. Featured Listings / Boosts
+
+Endpoint: POST /boost
+
+3. Lead Unlock Fees
+
+Technicians pay small fee to reveal customer phone number
+
+⚙️ ADVANCED FEATURES TO INCLUDE (MVP-Ready Skeleton Only)
+
+AI technician matching recommendation function
+
+Availability calendar for technicians
+
+Invoice generator (simple HTML → PDF)
+
+Dispute reporting endpoint
