@@ -1,0 +1,332 @@
+import { useParams, Link } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Layout } from "@/components/layout/Layout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { getCategoryInfo, formatPrice, formatTimeAgo } from "@/lib/constants";
+import { Skeleton } from "@/components/ui/skeleton";
+import { 
+  MapPin, 
+  Clock, 
+  Users, 
+  Briefcase,
+  Send,
+  Loader2
+} from "lucide-react";
+import { useState } from "react";
+import type { JobWithCustomer, JobApplicationWithDetails } from "@shared/schema";
+
+export default function JobDetailPage() {
+  const params = useParams<{ id: string }>();
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  const [isApplyDialogOpen, setIsApplyDialogOpen] = useState(false);
+  const [coverLetter, setCoverLetter] = useState("");
+  const [proposedPrice, setProposedPrice] = useState("");
+
+  const { data: job, isLoading } = useQuery<JobWithCustomer>({
+    queryKey: ["/api/jobs", params.id],
+  });
+
+  const { data: applications } = useQuery<JobApplicationWithDetails[]>({
+    queryKey: ["/api/jobs", params.id, "applications"],
+    enabled: !!params.id && user?.id === job?.customerId,
+  });
+
+  const applyMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", `/api/jobs/${params.id}/apply`, {
+        coverLetter,
+        proposedPrice: proposedPrice ? Number(proposedPrice) : null,
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Application submitted!",
+        description: "The customer will review your application.",
+      });
+      setIsApplyDialogOpen(false);
+      setCoverLetter("");
+      setProposedPrice("");
+      queryClient.invalidateQueries({ queryKey: ["/api/jobs", params.id] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Application failed",
+        description: error.message || "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="mx-auto max-w-4xl px-4 py-8">
+          <Skeleton className="h-8 w-64 mb-4" />
+          <Skeleton className="h-6 w-32 mb-8" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!job) {
+    return (
+      <Layout>
+        <div className="mx-auto max-w-4xl px-4 py-16 text-center">
+          <Briefcase className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+          <h1 className="text-2xl font-bold mb-4">Job not found</h1>
+          <p className="text-muted-foreground mb-6">
+            This job posting doesn't exist or has been removed.
+          </p>
+          <Link href="/jobs">
+            <Button>Browse Jobs</Button>
+          </Link>
+        </div>
+      </Layout>
+    );
+  }
+
+  const categoryInfo = getCategoryInfo(job.category);
+  const isOwner = user?.id === job.customerId;
+  const canApply = isAuthenticated && user?.role === "technician" && job.status === "open";
+
+  const statusColors: Record<string, string> = {
+    open: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
+    in_progress: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
+    completed: "bg-gray-100 text-gray-800 dark:bg-gray-800/50 dark:text-gray-400",
+    cancelled: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400",
+  };
+
+  const getInitials = (name: string) => {
+    return name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
+  };
+
+  return (
+    <Layout>
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-6">
+          <Link href="/jobs" className="text-sm text-muted-foreground hover:text-foreground">
+            Back to Job Board
+          </Link>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="overflow-visible">
+              <CardHeader>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      {categoryInfo && (
+                        <Badge variant="secondary">
+                          <categoryInfo.icon className="h-3 w-3 mr-1" />
+                          {categoryInfo.label}
+                        </Badge>
+                      )}
+                      <Badge className={statusColors[job.status]}>
+                        {job.status.replace("_", " ")}
+                      </Badge>
+                    </div>
+                    <CardTitle className="text-xl md:text-2xl">{job.title}</CardTitle>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div>
+                  <h3 className="font-semibold mb-2">Description</h3>
+                  <p className="text-muted-foreground whitespace-pre-wrap">
+                    {job.description}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-6 text-sm">
+                  <div>
+                    <p className="text-muted-foreground">Budget</p>
+                    <p className="font-semibold text-primary">
+                      {formatPrice(job.budgetMin, job.budgetMax)}
+                    </p>
+                  </div>
+                  {(job.town || job.district) && (
+                    <div>
+                      <p className="text-muted-foreground">Location</p>
+                      <p className="font-medium flex items-center gap-1">
+                        <MapPin className="h-4 w-4" />
+                        {[job.town, job.district].filter(Boolean).join(", ")}
+                      </p>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-muted-foreground">Posted</p>
+                    <p className="font-medium flex items-center gap-1">
+                      <Clock className="h-4 w-4" />
+                      {formatTimeAgo(job.createdAt)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Applications</p>
+                    <p className="font-medium flex items-center gap-1">
+                      <Users className="h-4 w-4" />
+                      {job.applicationCount}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {isOwner && applications && applications.length > 0 && (
+              <Card className="overflow-visible">
+                <CardHeader>
+                  <CardTitle className="text-lg">Applications ({applications.length})</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {applications.map((app) => (
+                    <div key={app.id} className="flex items-start gap-4 p-4 rounded-lg border">
+                      <Avatar>
+                        <AvatarImage src={app.technician.profilePhoto || undefined} />
+                        <AvatarFallback>{getInitials(app.technician.fullName)}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <Link href={`/technicians/${app.technician.id}`}>
+                            <p className="font-medium hover:text-primary">{app.technician.fullName}</p>
+                          </Link>
+                          {app.proposedPrice && (
+                            <p className="font-semibold text-primary">
+                              UGX {Number(app.proposedPrice).toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+                        {app.coverLetter && (
+                          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                            {app.coverLetter}
+                          </p>
+                        )}
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Applied {formatTimeAgo(app.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          <div className="space-y-6">
+            <Card className="overflow-visible">
+              <CardHeader>
+                <CardTitle className="text-lg">Posted by</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-3">
+                  <Avatar>
+                    <AvatarImage src={job.customer.profilePhoto || undefined} />
+                    <AvatarFallback>{getInitials(job.customer.fullName)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-medium">{job.customer.fullName}</p>
+                    <p className="text-sm text-muted-foreground">Customer</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {canApply && (
+              <Dialog open={isApplyDialogOpen} onOpenChange={setIsApplyDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="w-full" size="lg" data-testid="button-apply">
+                    <Send className="h-4 w-4 mr-2" />
+                    Apply for this job
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Apply for this job</DialogTitle>
+                    <DialogDescription>
+                      Send your proposal to the customer. A compelling cover letter increases your chances.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div>
+                      <Label htmlFor="proposedPrice">Your Price (UGX)</Label>
+                      <Input
+                        id="proposedPrice"
+                        type="number"
+                        placeholder="e.g. 150000"
+                        value={proposedPrice}
+                        onChange={(e) => setProposedPrice(e.target.value)}
+                        data-testid="input-proposed-price"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="coverLetter">Cover Letter</Label>
+                      <Textarea
+                        id="coverLetter"
+                        placeholder="Introduce yourself and explain why you're the right person for this job..."
+                        rows={5}
+                        value={coverLetter}
+                        onChange={(e) => setCoverLetter(e.target.value)}
+                        data-testid="input-cover-letter"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsApplyDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={() => applyMutation.mutate()}
+                      disabled={applyMutation.isPending}
+                      data-testid="button-submit-application"
+                    >
+                      {applyMutation.isPending ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Submitting...
+                        </>
+                      ) : (
+                        "Submit Application"
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
+
+            {!isAuthenticated && job.status === "open" && (
+              <Card className="overflow-visible">
+                <CardContent className="p-4 text-center">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Log in to apply for this job
+                  </p>
+                  <Link href="/login">
+                    <Button className="w-full">Log in</Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
