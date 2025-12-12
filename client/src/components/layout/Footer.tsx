@@ -119,7 +119,7 @@ export function Footer() {
         <div className="mt-12 pt-8 border-t">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
             <p className="text-sm text-muted-foreground">
-              {currentYear} Tukusanye. All rights reserved.
+              {currentYear} MyPlug. All rights reserved.
             </p>
             <div className="flex items-center gap-6">
               <Link

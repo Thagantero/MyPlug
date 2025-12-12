@@ -308,7 +308,7 @@ export default function HomePage() {
                   Are you a skilled professional?
                 </h3>
                 <p className="text-muted-foreground mb-6">
-                  Join Tukusanye to connect with customers looking for your expertise.
+                  Join Myplug to connect with customers looking for your expertise.
                   Build your reputation, get reviews, and grow your business.
                 </p>
                 <Link href="/register?role=technician">

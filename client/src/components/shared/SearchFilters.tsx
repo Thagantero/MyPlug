@@ -10,10 +10,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CategoryGrid } from "./CategoryGrid";
-import { StarRating } from "./StarRating";
-import { DISTRICTS } from "@/lib/constants";
+import { DISTRICTS, CATEGORIES } from "@/lib/constants";
 import { X } from "lucide-react";
+import { useState } from "react";
 
 export interface SearchFiltersState {
   category?: string;
@@ -46,6 +45,14 @@ export function SearchFilters({
     onChange({ ...filters, [key]: value });
   };
 
+  // State for search input inside category dropdown
+  const [categorySearch, setCategorySearch] = useState("");
+
+  // Filter categories by search text
+  const filteredCategories = CATEGORIES.filter((cat) =>
+    cat.label.toLowerCase().includes(categorySearch.toLowerCase())
+  );
+
   return (
     <Card className="overflow-visible">
       <CardHeader className="pb-4">
@@ -67,12 +74,37 @@ export function SearchFilters({
       <CardContent className="space-y-6">
         {showCategoryGrid && (
           <div>
-            <Label className="text-sm font-medium mb-3 block">Category</Label>
-            <CategoryGrid
-              compact
-              selectedCategory={filters.category}
-              onSelect={(id) => updateFilter("category", id === filters.category ? undefined : id)}
-            />
+            <Label htmlFor="category" className="text-sm font-medium mb-2 block">
+              Category
+            </Label>
+            <Select
+              value={filters.category || "all"}
+              onValueChange={(value) => {
+                updateFilter("category", value === "all" ? undefined : value);
+                setCategorySearch(""); // reset search on select
+              }}
+            >
+              <SelectTrigger id="category" data-testid="select-category">
+                <SelectValue placeholder="All categories" />
+              </SelectTrigger>
+              <SelectContent>
+                {/* Search input inside dropdown */}
+                <div className="p-2">
+                  <Input
+                    placeholder="Search categories..."
+                    value={categorySearch}
+                    onChange={(e) => setCategorySearch(e.target.value)}
+                    className="w-full text-sm mb-2"
+                  />
+                </div>
+                <SelectItem value="all">All categories</SelectItem>
+                {filteredCategories.map((category) => (
+                  <SelectItem key={category.id} value={category.id}>
+                    {category.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         )}
 
@@ -120,7 +152,7 @@ export function SearchFilters({
 
         <div>
           <Label className="text-sm font-medium mb-3 block">
-            Price Range (UGX)
+            Price Range (KES)
           </Label>
           <div className="space-y-4">
             <Slider

@@ -46,7 +46,7 @@ export default function RegisterPage() {
       await register(data);
       toast({
         title: "Account created!",
-        description: "Welcome to Tukusanye. Your account has been created successfully.",
+        description: "Welcome to MyPlug. Your account has been created successfully.",
       });
       if (data.role === "technician") {
         navigate("/dashboard/profile/setup");
@@ -73,7 +73,7 @@ export default function RegisterPage() {
           <CardHeader className="text-center">
             <CardTitle className="font-serif text-2xl">Create an account</CardTitle>
             <CardDescription>
-              Join Tukusanye and connect with skilled professionals
+              Join MyPlug and connect with skilled professionals
             </CardDescription>
           </CardHeader>
           <CardContent>

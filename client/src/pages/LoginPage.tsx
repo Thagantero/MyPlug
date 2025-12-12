@@ -60,7 +60,7 @@ export default function LoginPage() {
           <CardHeader className="text-center">
             <CardTitle className="font-serif text-2xl">Welcome back</CardTitle>
             <CardDescription>
-              Log in to your Tukusanye account
+              Log in to your MyPlug account
             </CardDescription>
           </CardHeader>
           <CardContent>

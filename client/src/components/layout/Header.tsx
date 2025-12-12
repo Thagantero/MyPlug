@@ -58,7 +58,7 @@ export function Header() {
           <div className="flex items-center gap-6">
             <Link href="/" data-testid="link-home">
               <span className="font-serif text-2xl font-bold text-primary">
-                Tukusanye
+                MyPlug
               </span>
             </Link>
 
