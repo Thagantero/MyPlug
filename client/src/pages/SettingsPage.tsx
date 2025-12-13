@@ -7,7 +7,6 @@ export default function SettingsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
 
-  // Initial form state
   const initialForm: UpdateProfileInput = {
     fullName: user?.fullName ?? "",
     phone: user?.phone ?? "",
@@ -52,7 +51,6 @@ export default function SettingsPage() {
 
   async function handleSave() {
     const parsed = updateProfileSchema.safeParse(form);
-
     if (!parsed.success) {
       toast({
         title: "Invalid input",
@@ -104,6 +102,7 @@ export default function SettingsPage() {
         value={form.phone}
         onChange={handleChange}
       />
+
       {isTechnician && (
         <>
           <input
