@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { updateProfileSchema, type UpdateProfileInput } from "@/shared/schema";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 
