@@ -629,7 +629,7 @@ export default function AdminDashboardPage() {
                                 {u.isActive ? "Active" : "Inactive"}
                               </Badge>
                             </TableCell>
-                            <TableCell>{formatTimeAgo(u.createdAt)}</TableCell>
+                            <TableCell>{formatTimeAgo(u.createdAt || new Date())}</TableCell>
                             <TableCell className="text-right">
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
