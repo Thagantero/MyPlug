@@ -504,7 +504,7 @@ export default function AdminDashboardPage() {
                             </TableCell>
                             <TableCell>{formatTimeAgo(profile.createdAt)}</TableCell>
                             <TableCell className="text-right">
-                              <div className="flex justify-end gap-2">
+                          <div className="flex justify-end gap-2">
                                 <Link href={`/technicians/${user.id}`}>
                                   <Button size="sm" variant="ghost" aria-label="View profile">
                                     <Eye className="h-4 w-4" />
