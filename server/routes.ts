@@ -111,18 +111,127 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   // ===== JOB ROUTE EXAMPLE =====
-  app.post("/api/jobs", requireAuth, async (req, res) => {
+  // ===== TECHNICIANS =====
+  app.get("/api/technicians", async (req, res) => {
     try {
-      const user = await storage.getUser(req.session.userId!);
-      if (!user || user.role !== "customer") return res.status(403).json({ message: "Only customers can post jobs" });
-
-      const data = insertJobSchema.parse({ ...req.body, customerId: req.session.userId });
-      const job = await storage.createJob(data);
-      res.json(job);
-    } catch (err: any) {
-      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
-      res.status(500).json({ message: "Failed to create job" });
+      const filters = {
+        category: req.query.category as string,
+        district: req.query.district as string,
+        minRating: req.query.minRating ? parseFloat(req.query.minRating as string) : undefined,
+        priceMin: req.query.priceMin ? parseFloat(req.query.priceMin as string) : undefined,
+        priceMax: req.query.priceMax ? parseFloat(req.query.priceMax as string) : undefined,
+        searchQuery: req.query.q as string,
+        featured: req.query.featured === "true",
+        limit: req.query.limit ? parseInt(req.query.limit as string) : 50,
+      };
+      const results = await storage.searchTechnicians(filters);
+      res.json(results);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to search technicians" });
     }
+  });
+
+  app.get("/api/technicians/:id", async (req, res) => {
+    const tech = await storage.getTechnicianWithProfile(req.params.id);
+    if (!tech) return res.status(404).json({ message: "Technician not found" });
+    res.json(tech);
+  });
+
+  // ===== JOBS =====
+  app.get("/api/jobs", async (req, res) => {
+    try {
+      const filters = {
+        category: req.query.category as string,
+        district: req.query.district as string,
+        status: req.query.status as string || "open",
+        q: req.query.q as string,
+        limit: req.query.limit ? parseInt(req.query.limit as string) : 50,
+      };
+      const results = await storage.searchJobs(filters);
+      res.json(results);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to search jobs" });
+    }
+  });
+
+  app.get("/api/jobs/:id", async (req, res) => {
+    const job = await storage.getJobWithCustomer(req.params.id);
+    if (!job) return res.status(404).json({ message: "Job not found" });
+    res.json(job);
+  });
+
+  // ===== ADMIN =====
+  app.get("/api/admin/stats", requireAdmin, async (_req, res) => {
+    const stats = await storage.getAdminStats();
+    res.json(stats);
+  });
+
+  app.get("/api/admin/verifications/pending", requireAdmin, async (_req, res) => {
+    const pending = await storage.getPendingVerifications();
+    res.json(pending);
+  });
+
+  app.post("/api/admin/verifications/:id", requireAdmin, async (req, res) => {
+    const { status } = req.body;
+    if (!["approved", "rejected"].includes(status)) {
+      return res.status(400).json({ message: "Invalid status" });
+    }
+    const profile = await storage.updateVerificationStatus(req.params.id, status);
+    res.json(profile);
+  });
+
+  app.get("/api/admin/users", requireAdmin, async (req, res) => {
+    const users = await storage.getAllUsers(req.query.q as string);
+    res.json(users);
+  });
+
+  app.delete("/api/admin/users/:id", requireAdmin, async (req, res) => {
+    await storage.deleteUser(req.params.id);
+    res.json({ success: true });
+  });
+
+  app.get("/api/admin/jobs", requireAdmin, async (req, res) => {
+    const jobs = await storage.searchJobs({ q: req.query.q as string });
+    res.json(jobs);
+  });
+
+  // ===== STATS & DASHBOARD =====
+  app.get("/api/stats", async (_req, res) => {
+    const stats = await storage.getStats();
+    res.json(stats);
+  });
+
+  app.get("/api/dashboard/stats", requireAuth, async (req, res) => {
+    const user = await storage.getUser(req.session.userId!);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    const stats = await storage.getDashboardStats(user.id, user.role);
+    res.json(stats);
+  });
+
+  app.get("/api/dashboard/activity", requireAuth, async (_req, res) => {
+    // Placeholder for activity log
+    res.json([]);
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ message: "Not logged in" });
+    const user = await storage.getUser(req.session.userId);
+    if (!user) return res.status(401).json({ message: "User not found" });
+    
+    const { password: _, ...userWithoutPassword } = user;
+    if (user.role === "technician") {
+      const profile = await storage.getTechnicianProfile(user.id);
+      return res.json({ ...userWithoutPassword, technicianProfile: profile });
+    }
+    res.json(userWithoutPassword);
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) return res.status(500).json({ message: "Logout failed" });
+      res.clearCookie("connect.sid");
+      res.json({ message: "Logged out" });
+    });
   });
 
   return httpServer;
