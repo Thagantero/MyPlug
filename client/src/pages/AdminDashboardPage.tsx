@@ -124,6 +124,11 @@ export default function AdminDashboardPage() {
     enabled: user?.role === "admin" && activeTab === "users",
   });
 
+  const { data: allTechnicians, isLoading: techniciansLoading } = useQuery<TechnicianWithProfile[]>({
+    queryKey: ["/api/admin/technicians"],
+    enabled: user?.role === "admin",
+  });
+
   const {
     data: allJobs,
     isLoading: jobsLoading,
@@ -358,6 +363,7 @@ export default function AdminDashboardPage() {
               ) : null}
             </TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
+            <TabsTrigger value="technicians">Technicians</TabsTrigger>
             <TabsTrigger value="jobs">Jobs</TabsTrigger>
           </TabsList>
 
@@ -711,6 +717,65 @@ export default function AdminDashboardPage() {
             </Card>
           </TabsContent>
 
+          <TabsContent value="technicians">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Technicians</CardTitle>
+                <Button variant="outline" size="sm" onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/admin/technicians"] })}>
+                  <RefreshCw className="h-4 w-4" />
+                </Button>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  {techniciansLoading ? (
+                    <Table>
+                      <TableBody>
+                        {[...Array(5)].map((_, i) => (
+                          <TableSkeletonRow key={i} />
+                        ))}
+                      </TableBody>
+                    </Table>
+                  ) : allTechnicians && allTechnicians.length > 0 ? (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Category</TableHead>
+                          <TableHead>Verification</TableHead>
+                          <TableHead>Rating</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {allTechnicians.map((tech) => (
+                          <TableRow key={tech.id}>
+                            <TableCell className="font-medium">{tech.fullName}</TableCell>
+                            <TableCell className="capitalize">{tech.technicianProfile?.category || "Other"}</TableCell>
+                            <TableCell>
+                              <Badge variant={tech.technicianProfile?.verificationStatus === "approved" ? "default" : "secondary"}>
+                                {tech.technicianProfile?.verificationStatus}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{tech.technicianProfile?.totalRating || "0.0"}</TableCell>
+                            <TableCell className="text-right">
+                              <Link href={`/technicians/${tech.id}`}>
+                                <Button size="sm" variant="ghost">View</Button>
+                              </Link>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  ) : (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <p>No technicians found</p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="jobs">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
@@ -757,12 +822,12 @@ export default function AdminDashboardPage() {
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              <Badge variant="outline" className="capitalize">
-                                {job.status.replace("_", " ")}
+                              <Badge variant={(job.status || "open") === "open" ? "secondary" : "default"} className="capitalize">
+                                {(job.status || "open").replace("_", " ")}
                               </Badge>
                             </TableCell>
                             <TableCell>{job.applicationCount || 0}</TableCell>
-                            <TableCell>{formatTimeAgo(job.createdAt)}</TableCell>
+                            <TableCell>{formatTimeAgo(job.createdAt || new Date())}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>

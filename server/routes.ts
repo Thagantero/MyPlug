@@ -234,5 +234,42 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     });
   });
 
+  app.patch("/api/users/me", requireAuth, async (req, res) => {
+    try {
+      const updates = req.body;
+      const user = await storage.updateUser(req.session.userId!, updates);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (err) {
+      res.status(500).json({ message: "Update failed" });
+    }
+  });
+
+  app.patch("/api/technicians/me/profile", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user || user.role !== "technician") {
+        return res.status(403).json({ message: "Only technicians can update profiles" });
+      }
+      const profile = await storage.getTechnicianProfile(user.id);
+      if (!profile) return res.status(404).json({ message: "Profile not found" });
+      
+      const updatedProfile = await storage.updateTechnicianProfile(profile.id, req.body);
+      res.json(updatedProfile);
+    } catch (err) {
+      res.status(500).json({ message: "Update failed" });
+    }
+  });
+
+  app.get("/api/admin/technicians", requireAdmin, async (req, res) => {
+    try {
+      const technicians = await storage.searchTechnicians({ limit: 100 });
+      res.json(technicians);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch technicians" });
+    }
+  });
+
   return httpServer;
 }
