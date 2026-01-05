@@ -63,7 +63,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import type { User, TechnicianProfile, Job } from "@shared/schema";
+import type { User, TechnicianProfile, Job, TechnicianWithProfile } from "@shared/schema";
 import { useDebouncedCallback } from "use-debounce";
 
 interface AdminStats {

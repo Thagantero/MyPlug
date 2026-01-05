@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,7 +15,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, User, Phone, Mail, Shield, Briefcase, MapPin } from "lucide-react";
+import { Loader2, User, Phone, Mail, Shield, Briefcase, MapPin, Award, Image as ImageIcon } from "lucide-react";
+import { CATEGORIES } from "@/lib/constants";
 
 const userSchema = z.object({
   fullName: z.string().min(2, "Full name is required"),
@@ -26,6 +28,12 @@ const technicianSchema = z.object({
   experience: z.coerce.number().optional(),
   town: z.string().optional(),
   district: z.string().optional(),
+  category: z.string(),
+  skills: z.string(), // comma separated
+  certificates: z.string(), // comma separated
+  priceMin: z.coerce.number().optional(),
+  priceMax: z.coerce.number().optional(),
+  priceUnit: z.string().optional(),
 });
 
 export default function SettingsPage() {
@@ -47,6 +55,12 @@ export default function SettingsPage() {
       experience: user?.technicianProfile?.experience || 0,
       town: user?.technicianProfile?.town || "",
       district: user?.technicianProfile?.district || "",
+      category: user?.technicianProfile?.category || "other",
+      skills: user?.technicianProfile?.skills?.join(", ") || "",
+      certificates: user?.technicianProfile?.certificates?.join(", ") || "",
+      priceMin: user?.technicianProfile?.priceMin ? Number(user.technicianProfile.priceMin) : 0,
+      priceMax: user?.technicianProfile?.priceMax ? Number(user.technicianProfile.priceMax) : 0,
+      priceUnit: user?.technicianProfile?.priceUnit || "hour",
     },
   });
 
@@ -59,22 +73,21 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       toast({ title: "Success", description: "Profile updated successfully" });
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to update profile", variant: "destructive" });
-    },
   });
 
   const techMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof technicianSchema>) => {
-      const res = await apiRequest("PATCH", "/api/technicians/me/profile", data);
+    mutationFn: async (data: any) => {
+      const formattedData = {
+        ...data,
+        skills: data.skills.split(",").map((s: string) => s.trim()).filter(Boolean),
+        certificates: data.certificates.split(",").map((s: string) => s.trim()).filter(Boolean),
+      };
+      const res = await apiRequest("PATCH", "/api/technicians/me/profile", formattedData);
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-      toast({ title: "Success", description: "Technician profile updated successfully" });
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to update profile", variant: "destructive" });
+      toast({ title: "Success", description: "Technician profile updated" });
     },
   });
 
@@ -138,26 +151,37 @@ export default function SettingsPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Briefcase className="h-5 w-5" />
-                  Technician Profile
+                  Technician Profile Details
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <Form {...techForm}>
-                  <form onSubmit={techForm.handleSubmit((data) => techMutation.mutate(data))} className="space-y-4">
-                    <FormField
-                      control={techForm.control}
-                      name="bio"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Professional Bio</FormLabel>
-                          <FormControl>
-                            <Textarea {...field} placeholder="Tell customers about your expertise..." />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <div className="grid md:grid-cols-3 gap-4">
+                  <form onSubmit={techForm.handleSubmit((data) => techMutation.mutate(data))} className="space-y-6">
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <FormField
+                        control={techForm.control}
+                        name="category"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Primary Category</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select category" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {CATEGORIES.map((cat) => (
+                                  <SelectItem key={cat.id} value={cat.id}>
+                                    {cat.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                       <FormField
                         control={techForm.control}
                         name="experience"
@@ -171,6 +195,102 @@ export default function SettingsPage() {
                           </FormItem>
                         )}
                       />
+                    </div>
+
+                    <FormField
+                      control={techForm.control}
+                      name="skills"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Skills (Comma separated)</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Plumbing, Leak Repair, Pipe Fitting..." />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={techForm.control}
+                      name="certificates"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Certificates (Comma separated)</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="NITA Grade 1, Safety Training..." />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={techForm.control}
+                      name="bio"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Professional Bio</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} className="min-h-[120px]" placeholder="Tell customers about your expertise..." />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="grid md:grid-cols-3 gap-4">
+                      <FormField
+                        control={techForm.control}
+                        name="priceMin"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Min Price</FormLabel>
+                            <FormControl>
+                              <Input type="number" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={techForm.control}
+                        name="priceMax"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Max Price</FormLabel>
+                            <FormControl>
+                              <Input type="number" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={techForm.control}
+                        name="priceUnit"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Unit</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="hour">Per Hour</SelectItem>
+                                <SelectItem value="day">Per Day</SelectItem>
+                                <SelectItem value="project">Per Project</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-4">
                       <FormField
                         control={techForm.control}
                         name="town"
@@ -198,9 +318,10 @@ export default function SettingsPage() {
                         )}
                       />
                     </div>
-                    <Button type="submit" disabled={techMutation.isPending}>
+
+                    <Button type="submit" className="w-full" disabled={techMutation.isPending}>
                       {techMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Update Profile
+                      Update Full Technician Profile
                     </Button>
                   </form>
                 </Form>

@@ -29,6 +29,7 @@ export const technicianProfiles = pgTable("technician_profiles", {
   priceUnit: text("price_unit"), // "hour" | "project" | "day"
   town: text("town"),
   district: text("district"),
+  certificates: text("certificates").array(),
   portfolioImages: text("portfolio_images").array(),
   verificationStatus: text("verification_status").default("pending"), // "pending" | "approved" | "rejected"
   verificationIdPhoto: text("verification_id_photo"),
@@ -176,6 +177,7 @@ export const insertTechnicianProfileSchema = z.object({
   priceUnit: z.string().optional(),
   town: z.string().optional(),
   district: z.string().optional(),
+  certificates: z.array(z.string()).default([]),
 });
 
 export const updateTechnicianProfileSchema = insertTechnicianProfileSchema.omit({ userId: true }).partial();

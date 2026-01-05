@@ -93,14 +93,18 @@ export default function TechnicianProfilePage() {
                   {getInitials(technician.fullName)}
                 </AvatarFallback>
               </Avatar>
-              {isVerified && (
+              {isVerified ? (
                 <div className="absolute -bottom-2 -right-2 bg-background rounded-full p-1 shadow">
-                  <CheckCircle className="h-6 w-6 text-primary fill-primary/20" />
+                  <CheckCircle className="h-6 w-6 text-green-500 fill-green-500/20" />
+                </div>
+              ) : (
+                <div className="absolute -bottom-2 -right-2 bg-background rounded-full p-1 shadow">
+                  <CheckCircle className="h-6 w-6 text-gray-400 fill-gray-400/20" />
                 </div>
               )}
               {profile.isPremium && (
-                <div className="absolute -top-2 -right-2 bg-accent rounded-full p-1.5 shadow">
-                  <Crown className="h-4 w-4 text-accent-foreground" />
+                <div className="absolute -top-2 -right-2 bg-yellow-400 rounded-full p-1.5 shadow">
+                  <Crown className="h-4 w-4 text-yellow-900" />
                 </div>
               )}
             </div>
@@ -118,16 +122,21 @@ export default function TechnicianProfilePage() {
                         {categoryInfo.label}
                       </Badge>
                     )}
-                    {isVerified && (
-                      <Badge variant="outline" className="text-primary border-primary/30">
+                    {isVerified ? (
+                      <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
                         <CheckCircle className="h-3 w-3 mr-1" />
                         Verified
                       </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-gray-500 border-gray-200">
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                        Unverified
+                      </Badge>
                     )}
                     {profile.isPremium && (
-                      <Badge className="bg-accent text-accent-foreground">
+                      <Badge className="bg-yellow-400 text-yellow-900 border-yellow-500">
                         <Crown className="h-3 w-3 mr-1" />
-                        Premium
+                        Pro Member
                       </Badge>
                     )}
                   </div>

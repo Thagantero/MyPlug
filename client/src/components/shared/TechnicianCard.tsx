@@ -43,14 +43,18 @@ export function TechnicianCard({ technician }: TechnicianCardProps) {
                 {getInitials(technician.fullName)}
               </AvatarFallback>
             </Avatar>
-            {isVerified && (
+            {isVerified ? (
               <div className="absolute -bottom-1 -right-1 bg-background rounded-full p-0.5">
-                <CheckCircle className="h-5 w-5 text-primary fill-primary/20" />
+                <CheckCircle className="h-5 w-5 text-green-500 fill-green-500/20" />
+              </div>
+            ) : (
+              <div className="absolute -bottom-1 -right-1 bg-background rounded-full p-0.5">
+                <CheckCircle className="h-5 w-5 text-gray-400 fill-gray-400/20" />
               </div>
             )}
             {profile.isPremium && (
-              <div className="absolute -top-1 -right-1 bg-accent rounded-full p-1">
-                <Crown className="h-3 w-3 text-accent-foreground" />
+              <div className="absolute -top-1 -right-1 bg-yellow-400 rounded-full p-1 shadow-sm">
+                <Crown className="h-3 w-3 text-yellow-900" />
               </div>
             )}
           </div>
