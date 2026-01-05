@@ -635,7 +635,7 @@ export default function AdminDashboardPage() {
                                 {u.isActive ? "Active" : "Inactive"}
                               </Badge>
                             </TableCell>
-                            <TableCell>{formatTimeAgo(u.createdAt || new Date())}</TableCell>
+                            <TableCell>{formatTimeAgo(new Date(u.createdAt || Date.now()))}</TableCell>
                             <TableCell className="text-right">
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
@@ -827,7 +827,7 @@ export default function AdminDashboardPage() {
                               </Badge>
                             </TableCell>
                             <TableCell>{job.applicationCount || 0}</TableCell>
-                            <TableCell>{formatTimeAgo(job.createdAt || new Date())}</TableCell>
+                            <TableCell>{formatTimeAgo(new Date(job.createdAt || Date.now()))}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
