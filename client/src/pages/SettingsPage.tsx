@@ -79,8 +79,8 @@ export default function SettingsPage() {
     mutationFn: async (data: any) => {
       const formattedData = {
         ...data,
-        skills: data.skills.split(",").map((s: string) => s.trim()).filter(Boolean),
-        certificates: data.certificates.split(",").map((s: string) => s.trim()).filter(Boolean),
+        skills: typeof data.skills === 'string' ? data.skills.split(",").map((s: string) => s.trim()).filter(Boolean) : data.skills,
+        certificates: typeof data.certificates === 'string' ? data.certificates.split(",").map((s: string) => s.trim()).filter(Boolean) : data.certificates,
       };
       const res = await apiRequest("PATCH", "/api/technicians/me/profile", formattedData);
       return res.json();

@@ -176,11 +176,9 @@ export class DatabaseStorage implements IStorage {
       .from(users)
       .leftJoin(technicianProfiles, eq(users.id, technicianProfiles.userId))
       .where(eq(users.role, "technician"))
-      .orderBy(desc(technicianProfiles.totalRating))
-      .limit(filters.limit || 50);
+      .orderBy(desc(technicianProfiles.totalRating));
 
     let results = techUsers
-      .filter(row => row.technician_profiles)
       .map(row => ({
         ...row.users,
         technicianProfile: row.technician_profiles,
@@ -435,13 +433,11 @@ export class DatabaseStorage implements IStorage {
   async getStats(): Promise<{ technicians: number; jobs: number; reviews: number }> {
     const [techCount] = await db
       .select({ count: sql<number>`COUNT(*)::int` })
-      .from(technicianProfiles)
-      .where(eq(technicianProfiles.verificationStatus, "approved"));
+      .from(technicianProfiles);
 
     const [jobCount] = await db
       .select({ count: sql<number>`COUNT(*)::int` })
-      .from(jobs)
-      .where(eq(jobs.status, "completed"));
+      .from(jobs);
 
     const [reviewCount] = await db
       .select({ count: sql<number>`COUNT(*)::int` })
