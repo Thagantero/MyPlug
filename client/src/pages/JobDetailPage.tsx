@@ -28,7 +28,11 @@ import {
   Users, 
   Briefcase,
   Send,
-  Loader2
+  Loader2,
+  CheckCircle,
+  Phone,
+  MessageSquare,
+  ChevronDown
 } from "lucide-react";
 import { useState } from "react";
 import type { JobWithCustomer, JobApplicationWithDetails } from "@shared/schema";
@@ -40,6 +44,8 @@ export default function JobDetailPage() {
   const [isApplyDialogOpen, setIsApplyDialogOpen] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
   const [proposedPrice, setProposedPrice] = useState("");
+
+  const [showNumber, setShowNumber] = useState(false);
 
   const { data: job, isLoading } = useQuery<JobWithCustomer>({
     queryKey: ["/api/jobs", params.id],
@@ -217,7 +223,7 @@ export default function JobDetailPage() {
                           </Link>
                           {app.proposedPrice && (
                             <p className="font-semibold text-primary">
-                              UGX {Number(app.proposedPrice).toLocaleString()}
+                              KES {Number(app.proposedPrice).toLocaleString()}
                             </p>
                           )}
                         </div>
@@ -243,15 +249,54 @@ export default function JobDetailPage() {
                 <CardTitle className="text-lg">Posted by</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-3">
-                  <Avatar>
-                    <AvatarImage src={job.customer.profilePhoto || undefined} />
-                    <AvatarFallback>{getInitials(job.customer.fullName)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-medium">{getFirstName(job.customer.fullName)}</p>
-                    <p className="text-sm text-muted-foreground">Customer</p>
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-center gap-3">
+                    <Avatar>
+                      <AvatarImage src={job.customer.profilePhoto || undefined} />
+                      <AvatarFallback>{getInitials(job.customer.fullName)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-medium">{getFirstName(job.customer.fullName)}</p>
+                      <p className="text-sm text-muted-foreground">Customer</p>
+                    </div>
                   </div>
+
+                  {isAuthenticated && !isOwner && (
+                    <div className="grid grid-cols-1 gap-2">
+                      <Button variant="outline" className="w-full justify-start" data-testid="button-message-customer">
+                        <MessageSquare className="h-4 w-4 mr-2" />
+                        Message {getFirstName(job.customer.fullName)}
+                      </Button>
+                      
+                      <div className="space-y-2">
+                        {!showNumber ? (
+                          <Button 
+                            variant="outline" 
+                            className="w-full justify-start"
+                            onClick={() => setShowNumber(true)}
+                            data-testid="button-show-number"
+                          >
+                            <Phone className="h-4 w-4 mr-2" />
+                            Show Phone Number
+                          </Button>
+                        ) : (
+                          <div className="flex flex-col gap-2">
+                            <div className="p-2 bg-muted rounded-md text-center font-mono">
+                              {job.customer.phone || "No phone number provided"}
+                            </div>
+                            {job.customer.phone && (
+                              <Button asChild className="w-full" variant="default">
+                                <a href={`tel:${job.customer.phone}`}>
+                                  <Phone className="h-4 w-4 mr-2" />
+                                  Call Now
+                                </a>
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -273,11 +318,11 @@ export default function JobDetailPage() {
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                     <div>
-                      <Label htmlFor="proposedPrice">Your Price (UGX)</Label>
+                      <Label htmlFor="proposedPrice">Your Price (KES)</Label>
                       <Input
                         id="proposedPrice"
                         type="number"
-                        placeholder="e.g. 150000"
+                        placeholder="e.g. 5000"
                         value={proposedPrice}
                         onChange={(e) => setProposedPrice(e.target.value)}
                         data-testid="input-proposed-price"
