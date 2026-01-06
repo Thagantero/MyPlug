@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Layout } from "@/components/layout/Layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -20,9 +20,10 @@ import {
   TrendingUp,
   FileText,
   Settings,
-  ArrowRight
+  ArrowRight,
+  History
 } from "lucide-react";
-import type { Job, JobApplication, Review } from "@shared/schema";
+import type { Job, JobApplicationWithDetails } from "@shared/schema";
 
 interface DashboardStats {
   totalJobs?: number;
@@ -41,12 +42,17 @@ export default function DashboardPage() {
     enabled: !!user,
   });
 
-  const { data: recentActivity, isLoading: activityLoading } = useQuery<any[]>({
-    queryKey: ["/api/dashboard/activity"],
-    enabled: !!user,
+  const { data: customerJobs, isLoading: jobsLoading } = useQuery<Job[]>({
+    queryKey: ["/api/jobs/customer", user?.id],
+    enabled: !!user && user.role === "customer",
   });
 
-  if (authLoading || statsLoading) {
+  const { data: technicianApplications, isLoading: appsLoading } = useQuery<JobApplicationWithDetails[]>({
+    queryKey: ["/api/jobs/technician", user?.id],
+    enabled: !!user && user.role === "technician",
+  });
+
+  if (authLoading || statsLoading || jobsLoading || appsLoading) {
     return (
       <Layout>
         <div className="mx-auto max-w-6xl px-4 py-8">
@@ -100,7 +106,7 @@ export default function DashboardPage() {
             </div>
             <div className="flex gap-2">
               {isCustomer && (
-                <Link href="/jobs/new">
+                <Link href="/post-job">
                   <Button data-testid="button-dashboard-post-job">
                     <Plus className="h-4 w-4 mr-2" />
                     Post a Job
@@ -129,7 +135,7 @@ export default function DashboardPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {isTechnician && (
             <>
-              <Card className="overflow-visible">
+              <Card className="hover-elevate">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-lg bg-primary/10">
@@ -143,7 +149,7 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
 
-              <Card className="overflow-visible">
+              <Card className="hover-elevate">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900/30">
@@ -157,7 +163,7 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
 
-              <Card className="overflow-visible">
+              <Card className="hover-elevate">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
@@ -171,7 +177,7 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
 
-              <Card className="overflow-visible">
+              <Card className="hover-elevate">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
@@ -189,7 +195,7 @@ export default function DashboardPage() {
 
           {isCustomer && (
             <>
-              <Card className="overflow-visible">
+              <Card className="hover-elevate">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-lg bg-primary/10">
@@ -203,7 +209,7 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
 
-              <Card className="overflow-visible">
+              <Card className="hover-elevate">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
@@ -217,7 +223,7 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
 
-              <Card className="overflow-visible">
+              <Card className="hover-elevate">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
@@ -231,7 +237,7 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
 
-              <Card className="overflow-visible">
+              <Card className="hover-elevate">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900/30">
@@ -251,112 +257,98 @@ export default function DashboardPage() {
         <div className="grid lg:grid-cols-2 gap-6">
           <Card className="overflow-visible">
             <CardHeader className="flex flex-row items-center justify-between gap-2 pb-4">
-              <CardTitle className="text-lg">Quick Actions</CardTitle>
+              <CardTitle className="text-lg">Job History</CardTitle>
+              <History className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent className="grid gap-3">
-              {isCustomer && (
-                <>
-                  <Link href="/jobs/new">
-                    <Button variant="outline" className="w-full justify-between">
-                      Post a new job
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                  <Link href="/search">
-                    <Button variant="outline" className="w-full justify-between">
-                      Find technicians
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                  <Link href="/jobs">
-                    <Button variant="outline" className="w-full justify-between">
-                      View my job posts
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                </>
-              )}
-              {isTechnician && (
-                <>
-                  <Link href="/jobs">
-                    <Button variant="outline" className="w-full justify-between">
-                      Browse available jobs
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                  <Link href="/dashboard/profile/edit">
-                    <Button variant="outline" className="w-full justify-between">
-                      Edit my profile
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                  <Link href={`/technicians/${user.id}`}>
-                    <Button variant="outline" className="w-full justify-between">
-                      View public profile
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="overflow-visible">
-            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-4">
-              <CardTitle className="text-lg">Recent Activity</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {recentActivity && recentActivity.length > 0 ? (
-                <div className="space-y-4">
-                  {recentActivity.slice(0, 5).map((activity, index) => (
-                    <div key={index} className="flex items-start gap-3">
-                      <div className="p-2 rounded-full bg-muted">
-                        {activity.type === "application" && <FileText className="h-4 w-4" />}
-                        {activity.type === "review" && <Star className="h-4 w-4" />}
-                        {activity.type === "job" && <Briefcase className="h-4 w-4" />}
-                        {activity.type === "message" && <MessageCircle className="h-4 w-4" />}
+            <CardContent className="space-y-4">
+              {isTechnician ? (
+                technicianApplications?.length ? (
+                  technicianApplications.map((app) => (
+                    <div key={app.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors">
+                      <div className="min-w-0">
+                        <Link href={`/jobs/${app.jobId}`}>
+                          <p className="font-medium hover:text-primary truncate">{app.job.title}</p>
+                        </Link>
+                        <p className="text-xs text-muted-foreground capitalize">Status: {app.status}</p>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm">{activity.message}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatTimeAgo(activity.createdAt)}
-                        </p>
-                      </div>
+                      <Badge variant={app.status === "accepted" ? "default" : "secondary"}>
+                        {app.status}
+                      </Badge>
                     </div>
-                  ))}
-                </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No job history yet</p>
+                  </div>
+                )
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Clock className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">No recent activity</p>
-                </div>
+                customerJobs?.length ? (
+                  customerJobs.map((job) => (
+                    <div key={job.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors">
+                      <div className="min-w-0">
+                        <Link href={`/jobs/${job.id}`}>
+                          <p className="font-medium hover:text-primary truncate">{job.title}</p>
+                        </Link>
+                        <p className="text-xs text-muted-foreground">Posted {formatTimeAgo(job.createdAt)}</p>
+                      </div>
+                      <Badge variant={job.status === "open" ? "default" : "secondary"} className="capitalize">
+                        {job.status.replace("_", " ")}
+                      </Badge>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No job history yet</p>
+                  </div>
+                )
               )}
             </CardContent>
           </Card>
-        </div>
 
-        {isTechnician && user.technicianProfile?.verificationStatus === "pending" && (
-          <Card className="mt-6 border-yellow-500/50 bg-yellow-50 dark:bg-yellow-900/10 overflow-visible">
-            <CardContent className="p-4 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-full bg-yellow-100 dark:bg-yellow-900/30">
-                  <Clock className="h-5 w-5 text-yellow-600" />
-                </div>
-                <div>
-                  <p className="font-medium">Verification Pending</p>
-                  <p className="text-sm text-muted-foreground">
-                    Your profile is under review. You'll be notified once verified.
-                  </p>
-                </div>
-              </div>
-              <Link href="/dashboard/verification">
-                <Button variant="outline" size="sm">
-                  Check Status
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        )}
+          <div className="space-y-6">
+            <Card className="overflow-visible">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg">Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3">
+                {isCustomer && (
+                  <>
+                    <Link href="/post-job">
+                      <Button variant="outline" className="w-full justify-between">
+                        Post a new job
+                        <ArrowRight className="h-4 w-4" />
+                      </Button>
+                    </Link>
+                    <Link href="/search">
+                      <Button variant="outline" className="w-full justify-between">
+                        Find technicians
+                        <ArrowRight className="h-4 w-4" />
+                      </Button>
+                    </Link>
+                  </>
+                )}
+                {isTechnician && (
+                  <>
+                    <Link href="/jobs">
+                      <Button variant="outline" className="w-full justify-between">
+                        Browse available jobs
+                        <ArrowRight className="h-4 w-4" />
+                      </Button>
+                    </Link>
+                    <Link href="/settings">
+                      <Button variant="outline" className="w-full justify-between">
+                        Edit my profile
+                        <ArrowRight className="h-4 w-4" />
+                      </Button>
+                    </Link>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </Layout>
   );
