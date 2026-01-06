@@ -47,8 +47,10 @@ export default function JobDetailPage() {
 
   const { data: applications } = useQuery<JobApplicationWithDetails[]>({
     queryKey: ["/api/jobs", params.id, "applications"],
-    enabled: !!params.id && user?.id === job?.customerId,
+    enabled: !!params.id && (user?.id === job?.customerId || user?.role === "technician"),
   });
+
+  const hasApplied = applications?.some(app => app.technicianId === user?.id);
 
   const applyMutation = useMutation({
     mutationFn: async () => {
@@ -107,7 +109,7 @@ export default function JobDetailPage() {
 
   const categoryInfo = getCategoryInfo(job.category);
   const isOwner = user?.id === job.customerId;
-  const canApply = isAuthenticated && user?.role === "technician" && job.status === "open";
+  const canApply = isAuthenticated && user?.role === "technician" && job.status === "open" && !hasApplied;
 
   const statusColors: Record<string, string> = {
     open: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
@@ -314,6 +316,15 @@ export default function JobDetailPage() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
+            )}
+
+            {hasApplied && (
+              <Card className="overflow-visible border-primary/20 bg-primary/5">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <CheckCircle className="h-5 w-5 text-primary" />
+                  <p className="text-sm font-medium">You have already applied for this job</p>
+                </CardContent>
+              </Card>
             )}
 
             {!isAuthenticated && job.status === "open" && (

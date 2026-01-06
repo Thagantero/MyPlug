@@ -193,11 +193,21 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     try {
       const job = await storage.getJob(req.params.id);
       if (!job) return res.status(404).json({ message: "Job not found" });
-      if (job.customerId !== req.session.userId) {
-        return res.status(403).json({ message: "Only the job owner can view applications" });
+      
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      if (job.customerId !== user.id && user.role !== "technician") {
+        return res.status(403).json({ message: "Forbidden" });
       }
 
       const applications = await storage.getJobApplications(req.params.id);
+      
+      // If it's a technician, only show their own application
+      if (user.role === "technician" && job.customerId !== user.id) {
+        return res.json(applications.filter(app => app.technicianId === user.id));
+      }
+
       res.json(applications);
     } catch (err) {
       res.status(500).json({ message: "Failed to fetch applications" });
