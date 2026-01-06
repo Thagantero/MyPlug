@@ -160,6 +160,50 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(job);
   });
 
+  app.post("/api/jobs/:id/apply", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user || user.role !== "technician") {
+        return res.status(403).json({ message: "Only technicians can apply for jobs" });
+      }
+
+      const jobId = req.params.id;
+      const job = await storage.getJob(jobId);
+      if (!job) return res.status(404).json({ message: "Job not found" });
+      if (job.status !== "open") return res.status(400).json({ message: "Job is no longer open" });
+
+      const existing = await storage.getApplicationByTechnicianAndJob(user.id, jobId);
+      if (existing) return res.status(400).json({ message: "You have already applied for this job" });
+
+      const data = insertJobApplicationSchema.parse({
+        ...req.body,
+        jobId,
+        technicianId: user.id,
+      });
+
+      const application = await storage.createJobApplication(data);
+      res.json(application);
+    } catch (err: any) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      res.status(500).json({ message: "Application failed" });
+    }
+  });
+
+  app.get("/api/jobs/:id/applications", requireAuth, async (req, res) => {
+    try {
+      const job = await storage.getJob(req.params.id);
+      if (!job) return res.status(404).json({ message: "Job not found" });
+      if (job.customerId !== req.session.userId) {
+        return res.status(403).json({ message: "Only the job owner can view applications" });
+      }
+
+      const applications = await storage.getJobApplications(req.params.id);
+      res.json(applications);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch applications" });
+    }
+  });
+
   // ===== ADMIN =====
   app.get("/api/admin/stats", requireAdmin, async (_req, res) => {
     const stats = await storage.getAdminStats();

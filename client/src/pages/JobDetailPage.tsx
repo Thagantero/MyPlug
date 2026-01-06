@@ -120,6 +120,10 @@ export default function JobDetailPage() {
     return name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
   };
 
+  const getFirstName = (name: string) => {
+    return name.split(" ")[0];
+  };
+
   return (
     <Layout>
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
@@ -243,7 +247,7 @@ export default function JobDetailPage() {
                     <AvatarFallback>{getInitials(job.customer.fullName)}</AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="font-medium">{job.customer.fullName}</p>
+                    <p className="font-medium">{getFirstName(job.customer.fullName)}</p>
                     <p className="text-sm text-muted-foreground">Customer</p>
                   </div>
                 </div>

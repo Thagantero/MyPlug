@@ -13,7 +13,7 @@ export function Footer() {
           <div className="col-span-2 md:col-span-1">
             <Link href="/">
               <span className="font-serif text-2xl font-bold text-primary">
-                Tukusanye
+                MyPlug
               </span>
             </Link>
             <p className="mt-4 text-sm text-muted-foreground">
