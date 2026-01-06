@@ -45,6 +45,13 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatTimeAgo, getCategoryInfo } from "@/lib/constants";
 import { DashboardSkeleton } from "@/components/shared/LoadingStates";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Users,
   Briefcase,
   Star,
