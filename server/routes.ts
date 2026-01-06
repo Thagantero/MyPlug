@@ -181,7 +181,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         technicianId: user.id,
       });
 
-      const application = await storage.createJobApplication(data);
+      const application = await storage.createJobApplication({
+        ...data,
+        proposedPrice: data.proposedPrice?.toString() || null,
+      });
       res.json(application);
     } catch (err: any) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
@@ -247,6 +250,56 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.get("/api/admin/jobs", requireAdmin, async (req, res) => {
     const jobs = await storage.searchJobs({ q: req.query.q as string });
     res.json(jobs);
+  });
+
+  app.post("/api/jobs/:id/status", requireAuth, async (req, res) => {
+    try {
+      const { status } = req.body;
+      const job = await storage.getJob(req.params.id);
+      if (!job) return res.status(404).json({ message: "Job not found" });
+      if (job.customerId !== req.session.userId) return res.status(403).json({ message: "Unauthorized" });
+
+      const updatedJob = await storage.updateJob(req.params.id, { status });
+      res.json(updatedJob);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to update job status" });
+    }
+  });
+
+  app.post("/api/applications/:id/status", requireAuth, async (req, res) => {
+    try {
+      const { status } = req.body;
+      const [application] = await db.select().from(jobApplications).where(eq(jobApplications.id, req.params.id)).limit(1);
+      if (!application) return res.status(404).json({ message: "Application not found" });
+
+      const job = await storage.getJob(application.jobId);
+      if (!job || job.customerId !== req.session.userId) return res.status(403).json({ message: "Unauthorized" });
+
+      const [updated] = await db.update(jobApplications).set({ status }).where(eq(jobApplications.id, req.params.id)).returning();
+      
+      if (status === "accepted") {
+        await storage.updateJob(job.id, { status: "in_progress" });
+      }
+
+      res.json(updated);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to update application status" });
+    }
+  });
+
+  app.post("/api/technicians/:id/reviews", requireAuth, async (req, res) => {
+    try {
+      const data = insertReviewSchema.parse({
+        ...req.body,
+        customerId: req.session.userId,
+        technicianId: req.params.id,
+      });
+      const review = await storage.createReview(data);
+      res.json(review);
+    } catch (err: any) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      res.status(500).json({ message: "Failed to create review" });
+    }
   });
 
   // ===== STATS & DASHBOARD =====

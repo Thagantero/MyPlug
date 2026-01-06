@@ -32,7 +32,10 @@ import {
   CheckCircle,
   Phone,
   MessageSquare,
-  ChevronDown
+  ChevronDown,
+  Check,
+  X,
+  Star
 } from "lucide-react";
 import { useState } from "react";
 import type { JobWithCustomer, JobApplicationWithDetails } from "@shared/schema";
@@ -46,6 +49,9 @@ export default function JobDetailPage() {
   const [proposedPrice, setProposedPrice] = useState("");
 
   const [showNumber, setShowNumber] = useState(false);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
 
   const { data: job, isLoading } = useQuery<JobWithCustomer>({
     queryKey: ["/api/jobs", params.id],
@@ -81,6 +87,43 @@ export default function JobDetailPage() {
         description: error.message || "Something went wrong. Please try again.",
         variant: "destructive",
       });
+    },
+  });
+
+  const updateApplicationStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      return apiRequest("POST", `/api/applications/${id}/status`, { status });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/jobs", params.id] });
+      toast({ title: "Status updated" });
+    },
+  });
+
+  const completeJobMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", `/api/jobs/${params.id}/status`, { status: "completed" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/jobs", params.id] });
+      setIsReviewDialogOpen(true);
+      toast({ title: "Job marked as completed" });
+    },
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: async () => {
+      const technicianId = applications?.find(a => a.status === "accepted")?.technicianId;
+      if (!technicianId) throw new Error("No technician found");
+      return apiRequest("POST", `/api/technicians/${technicianId}/reviews`, {
+        rating,
+        comment,
+        jobId: params.id,
+      });
+    },
+    onSuccess: () => {
+      setIsReviewDialogOpen(false);
+      toast({ title: "Review submitted" });
     },
   });
 
@@ -160,6 +203,11 @@ export default function JobDetailPage() {
                     </div>
                     <CardTitle className="text-xl md:text-2xl">{job.title}</CardTitle>
                   </div>
+                  {isOwner && job.status === "in_progress" && (
+                    <Button onClick={() => completeJobMutation.mutate()} disabled={completeJobMutation.isPending}>
+                      Mark as Completed
+                    </Button>
+                  )}
                 </div>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -232,9 +280,35 @@ export default function JobDetailPage() {
                             {app.coverLetter}
                           </p>
                         )}
-                        <p className="text-xs text-muted-foreground mt-2">
-                          Applied {formatTimeAgo(app.createdAt)}
-                        </p>
+                        <div className="flex items-center justify-between mt-2">
+                          <p className="text-xs text-muted-foreground">
+                            Applied {formatTimeAgo(app.createdAt)}
+                          </p>
+                          {isOwner && job.status === "open" && app.status === "pending" && (
+                            <div className="flex gap-2">
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-7 text-red-600 border-red-200 hover:bg-red-50"
+                                onClick={() => updateApplicationStatusMutation.mutate({ id: app.id, status: "rejected" })}
+                              >
+                                <X className="h-3 w-3 mr-1" /> Reject
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                className="h-7 bg-green-600 hover:bg-green-700"
+                                onClick={() => updateApplicationStatusMutation.mutate({ id: app.id, status: "accepted" })}
+                              >
+                                <Check className="h-3 w-3 mr-1" /> Accept
+                              </Button>
+                            </div>
+                          )}
+                          {app.status !== "pending" && (
+                            <Badge variant={app.status === "accepted" ? "default" : "secondary"} className="h-5 capitalize">
+                              {app.status}
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -387,6 +461,48 @@ export default function JobDetailPage() {
           </div>
         </div>
       </div>
+
+      <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Review Technician</DialogTitle>
+            <DialogDescription>
+              Please rate your experience with the technician for this job.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="flex justify-center gap-2">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setRating(s)}
+                  className={`p-1 transition-colors ${rating >= s ? "text-yellow-500" : "text-gray-300"}`}
+                >
+                  <Star className="h-8 w-8 fill-current" />
+                </button>
+              ))}
+            </div>
+            <div>
+              <Label htmlFor="comment">Comment</Label>
+              <Textarea
+                id="comment"
+                placeholder="How was the service? Would you recommend this technician?"
+                rows={4}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsReviewDialogOpen(false)}>
+              Skip
+            </Button>
+            <Button onClick={() => reviewMutation.mutate()} disabled={reviewMutation.isPending}>
+              Submit Review
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
