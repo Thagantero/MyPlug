@@ -10,6 +10,7 @@ import { StarRating } from "@/components/shared/StarRating";
 import { ReviewCard } from "@/components/shared/ReviewCard";
 import { ProfilePageSkeleton } from "@/components/shared/LoadingStates";
 import { NoReviewsYet } from "@/components/shared/EmptyState";
+import { useToast } from "@/hooks/use-toast";
 import { 
   MapPin, 
   CheckCircle, 
@@ -27,6 +28,7 @@ import type { TechnicianWithProfile, ReviewWithUsers } from "@shared/schema";
 
 export default function TechnicianProfilePage() {
   const params = useParams<{ id: string }>();
+  const { toast } = useToast();
 
   const { data: technician, isLoading } = useQuery<TechnicianWithProfile>({
     queryKey: ["/api/technicians", params.id],
@@ -146,11 +148,33 @@ export default function TechnicianProfilePage() {
                 </div>
 
                 <div className="flex gap-2">
-                  <Button variant="outline" data-testid="button-message">
+                  <Button 
+                    variant="outline" 
+                    data-testid="button-message"
+                    onClick={() => {
+                      toast({
+                        title: "Messaging feature coming soon",
+                        description: `You will be able to message ${technician.fullName} directly from here.`,
+                      });
+                    }}
+                  >
                     <MessageCircle className="h-4 w-4 mr-2" />
                     Message
                   </Button>
-                  <Button data-testid="button-contact">
+                  <Button 
+                    data-testid="button-contact"
+                    onClick={() => {
+                      if (technician.phone) {
+                        window.location.href = `tel:${technician.phone}`;
+                      } else {
+                        toast({
+                          title: "No phone number",
+                          description: "This technician hasn't provided a phone number.",
+                          variant: "destructive",
+                        });
+                      }
+                    }}
+                  >
                     <Phone className="h-4 w-4 mr-2" />
                     Contact
                   </Button>

@@ -290,17 +290,37 @@ export default function JobDetailPage() {
                                 size="sm" 
                                 variant="outline" 
                                 className="h-7 text-red-600 border-red-200 hover:bg-red-50"
-                                onClick={() => updateApplicationStatusMutation.mutate({ id: app.id, status: "rejected" })}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  updateApplicationStatusMutation.mutate({ id: app.id, status: "rejected" });
+                                }}
                               >
                                 <X className="h-3 w-3 mr-1" /> Reject
                               </Button>
                               <Button 
                                 size="sm" 
                                 className="h-7 bg-green-600 hover:bg-green-700"
-                                onClick={() => updateApplicationStatusMutation.mutate({ id: app.id, status: "accepted" })}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  updateApplicationStatusMutation.mutate({ id: app.id, status: "accepted" });
+                                }}
                               >
                                 <Check className="h-3 w-3 mr-1" /> Accept
                               </Button>
+                              {app.technician.phone && (
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  className="h-7"
+                                  asChild
+                                >
+                                  <a href={`tel:${app.technician.phone}`}>
+                                    <Phone className="h-3 w-3 mr-1" /> Call
+                                  </a>
+                                </Button>
+                              )}
                             </div>
                           )}
                           {app.status !== "pending" && (

@@ -305,6 +305,17 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   // ===== STATS & DASHBOARD =====
+  app.get("/api/jobs/customer/:id", requireAuth, async (req, res) => {
+    const jobs = await storage.getJobsByCustomer(req.params.id);
+    res.json(jobs);
+  });
+
+  app.get("/api/jobs/technician/:id", requireAuth, async (req, res) => {
+    const applications = await storage.getApplicationsByTechnician(req.params.id);
+    const jobs = applications.map(app => app.job);
+    res.json(jobs);
+  });
+
   app.get("/api/stats", async (_req, res) => {
     const stats = await storage.getStats();
     res.json(stats);

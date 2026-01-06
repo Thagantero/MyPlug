@@ -89,6 +89,8 @@ export interface IStorage {
     totalReviews: number;
   }>;
   getDashboardStats(userId: string, role: string): Promise<any>;
+  getJobsByCustomer(customerId: string): Promise<Job[]>;
+  getApplicationsByTechnician(technicianId: string): Promise<JobApplicationWithDetails[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -501,6 +503,30 @@ export class DatabaseStorage implements IStorage {
     }
 
     return {};
+  }
+
+  async getJobsByCustomer(customerId: string): Promise<Job[]> {
+    return db.select().from(jobs).where(eq(jobs.customerId, customerId)).orderBy(desc(jobs.createdAt));
+  }
+
+  async getApplicationsByTechnician(technicianId: string): Promise<JobApplicationWithDetails[]> {
+    const results = await db
+      .select()
+      .from(jobApplications)
+      .innerJoin(users, eq(jobApplications.technicianId, users.id))
+      .leftJoin(technicianProfiles, eq(users.id, technicianProfiles.userId))
+      .innerJoin(jobs, eq(jobApplications.jobId, jobs.id))
+      .where(eq(jobApplications.technicianId, technicianId))
+      .orderBy(desc(jobApplications.createdAt));
+
+    return results.map(row => ({
+      ...row.job_applications,
+      technician: {
+        ...row.users,
+        technicianProfile: row.technician_profiles,
+      },
+      job: row.jobs,
+    }));
   }
 }
 
