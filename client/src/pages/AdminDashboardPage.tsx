@@ -174,6 +174,19 @@ export default function AdminDashboardPage() {
     },
   });
 
+  const updateBadgeMutation = useMutation({
+    mutationFn: async ({ id, isPremium, verificationStatus }: { id: string; isPremium?: boolean; verificationStatus?: string }) => {
+      return apiRequest("POST", `/api/admin/technicians/${id}/badge`, { isPremium, verificationStatus });
+    },
+    onSuccess: () => {
+      toast({ title: "Badge updated", description: "Technician status has been updated." });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/technicians"] });
+    },
+    onError: () => {
+      toast({ title: "Update failed", variant: "destructive" });
+    },
+  });
+
   if (authLoading || (user?.role === "admin" && statsLoading && !stats)) {
     return (
       <Layout>
@@ -742,7 +755,7 @@ export default function AdminDashboardPage() {
                           <TableHead>Name</TableHead>
                           <TableHead>Category</TableHead>
                           <TableHead>Verification</TableHead>
-                          <TableHead>Rating</TableHead>
+                          <TableHead>Premium</TableHead>
                           <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -752,11 +765,30 @@ export default function AdminDashboardPage() {
                             <TableCell className="font-medium">{tech.fullName}</TableCell>
                             <TableCell className="capitalize">{tech.technicianProfile?.category || "Other"}</TableCell>
                             <TableCell>
-                              <Badge variant={tech.technicianProfile?.verificationStatus === "approved" ? "default" : "secondary"}>
-                                {tech.technicianProfile?.verificationStatus}
-                              </Badge>
+                              <Select 
+                                value={tech.technicianProfile?.verificationStatus || "pending"} 
+                                onValueChange={(val) => updateBadgeMutation.mutate({ id: tech.technicianProfile?.id || "", verificationStatus: val })}
+                              >
+                                <SelectTrigger className="w-32 h-8">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="pending">Pending</SelectItem>
+                                  <SelectItem value="approved">Verified</SelectItem>
+                                  <SelectItem value="rejected">Rejected</SelectItem>
+                                </SelectContent>
+                              </Select>
                             </TableCell>
-                            <TableCell>{tech.technicianProfile?.totalRating || "0.0"}</TableCell>
+                            <TableCell>
+                              <Button
+                                size="sm"
+                                variant={tech.technicianProfile?.isPremium ? "default" : "outline"}
+                                className={tech.technicianProfile?.isPremium ? "bg-yellow-500 hover:bg-yellow-600 h-8" : "h-8"}
+                                onClick={() => updateBadgeMutation.mutate({ id: tech.technicianProfile?.id || "", isPremium: !tech.technicianProfile?.isPremium })}
+                              >
+                                {tech.technicianProfile?.isPremium ? "Premium" : "Standard"}
+                              </Button>
+                            </TableCell>
                             <TableCell className="text-right">
                               <Link href={`/technicians/${tech.id}`}>
                                 <Button size="sm" variant="ghost">View</Button>
