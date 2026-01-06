@@ -43,6 +43,19 @@ export default function SearchPage() {
 
   const { data: technicians, isLoading } = useQuery<TechnicianWithProfile[]>({
     queryKey: ["/api/technicians", filters, sortBy],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (filters.category) params.set("category", filters.category);
+      if (filters.district) params.set("district", filters.district);
+      if (filters.minRating) params.set("minRating", String(filters.minRating));
+      if (filters.priceMin) params.set("priceMin", String(filters.priceMin));
+      if (filters.priceMax) params.set("priceMax", String(filters.priceMax));
+      if (filters.searchQuery) params.set("q", filters.searchQuery);
+      
+      const res = await fetch(`/api/technicians?${params.toString()}`);
+      if (!res.ok) throw new Error("Failed to fetch technicians");
+      return res.json();
+    }
   });
 
   const updateURL = (newFilters: SearchFiltersState) => {

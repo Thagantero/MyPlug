@@ -271,5 +271,20 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  app.post("/api/admin/technicians/:id/badge", requireAdmin, async (req, res) => {
+    try {
+      const { isPremium, verificationStatus } = req.body;
+      const updates: any = {};
+      if (typeof isPremium === "boolean") updates.isPremium = isPremium;
+      if (verificationStatus) updates.verificationStatus = verificationStatus;
+      
+      const profile = await storage.updateTechnicianProfile(req.params.id, updates);
+      if (!profile) return res.status(404).json({ message: "Profile not found" });
+      res.json(profile);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to update badge" });
+    }
+  });
+
   return httpServer;
 }

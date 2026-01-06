@@ -1,8 +1,8 @@
-# Tukusanye - Technician Marketplace Platform
+# MyPlug - Technician Marketplace Platform
 
 ## Overview
 
-Tukusanye is a full-stack marketplace web application that connects skilled technicians and handy-job professionals (plumbers, electricians, mechanics, tutors, etc.) with customers who need their services. The platform enables service providers to create profiles showcasing their skills, experience, and pricing, while customers can search, discover, and contact verified professionals.
+MyPlug is a full-stack marketplace web application that connects skilled technicians and handy-job professionals (plumbers, electricians, mechanics, tutors, etc.) with customers who need their services. The platform enables service providers to create profiles showcasing their skills, experience, and pricing, while customers can search, discover, and contact verified professionals.
 
 ## User Preferences
 
