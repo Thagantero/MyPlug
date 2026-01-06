@@ -1,3 +1,4 @@
+import { eq, and, or, ilike, gte, lte, desc, sql, count } from "drizzle-orm";
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
@@ -11,6 +12,7 @@ import {
   insertJobApplicationSchema,
   insertReviewSchema,
   insertTechnicianProfileSchema,
+  jobApplications,
 } from "@shared/schema";
 import { z } from "zod";
 import connectPgSimple from "connect-pg-simple";
