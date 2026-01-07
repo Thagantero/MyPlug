@@ -13,7 +13,9 @@ import {
   insertJobApplicationSchema,
   insertReviewSchema,
   insertTechnicianProfileSchema,
+  insertInvoiceSchema,
   jobApplications,
+  invoices,
 } from "@shared/schema";
 import { z } from "zod";
 import connectPgSimple from "connect-pg-simple";
@@ -404,6 +406,66 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       res.json(profile);
     } catch (err) {
       res.status(500).json({ message: "Failed to update badge" });
+    }
+  });
+
+  // ===== INVOICES =====
+  app.post("/api/invoices", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user || user.role !== "technician") {
+        return res.status(403).json({ message: "Only technicians can create invoices" });
+      }
+
+      const data = insertInvoiceSchema.parse({
+        ...req.body,
+        technicianId: user.id,
+      });
+
+      const invoice = await storage.createInvoice({
+        ...data,
+        amount: data.amount.toString(),
+      });
+      res.json(invoice);
+    } catch (err: any) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      res.status(500).json({ message: "Failed to create invoice" });
+    }
+  });
+
+  app.get("/api/invoices", requireAuth, async (req, res) => {
+    try {
+      const results = await storage.getInvoicesByUser(req.session.userId!);
+      res.json(results);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch invoices" });
+    }
+  });
+
+  app.get("/api/jobs/:id/invoices", requireAuth, async (req, res) => {
+    try {
+      const results = await storage.getInvoicesByJob(req.params.id);
+      res.json(results);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch job invoices" });
+    }
+  });
+
+  app.patch("/api/invoices/:id/status", requireAuth, async (req, res) => {
+    try {
+      const { status } = req.body;
+      const invoice = await storage.getInvoice(req.params.id);
+      if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+
+      // Only customer can mark as paid (simulating payment)
+      if (status === "paid" && invoice.customerId !== req.session.userId) {
+        return res.status(403).json({ message: "Only the customer can pay the invoice" });
+      }
+
+      const updated = await storage.updateInvoiceStatus(req.params.id, status);
+      res.json(updated);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to update invoice status" });
     }
   });
 

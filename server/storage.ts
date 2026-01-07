@@ -5,6 +5,7 @@ import {
   jobApplications, 
   reviews,
   messages,
+  invoices,
   type User, 
   type InsertUser,
   type TechnicianProfile,
@@ -15,6 +16,8 @@ import {
   type InsertJobApplication,
   type Review,
   type InsertReview,
+  type Invoice,
+  type InsertInvoice,
   type TechnicianWithProfile,
   type JobWithCustomer,
   type ReviewWithUsers,
@@ -77,6 +80,13 @@ export interface IStorage {
   createReview(review: InsertReview): Promise<Review>;
   getReviewsForTechnician(technicianId: string): Promise<ReviewWithUsers[]>;
   updateTechnicianRating(technicianId: string): Promise<void>;
+
+  // Invoices
+  createInvoice(invoice: InsertInvoice): Promise<Invoice>;
+  getInvoice(id: string): Promise<Invoice | undefined>;
+  getInvoicesByJob(jobId: string): Promise<Invoice[]>;
+  getInvoicesByUser(userId: string): Promise<Invoice[]>;
+  updateInvoiceStatus(id: string, status: string): Promise<Invoice | undefined>;
 
   // Stats
   getStats(): Promise<{ technicians: number; jobs: number; reviews: number }>;
@@ -527,6 +537,30 @@ export class DatabaseStorage implements IStorage {
       },
       job: row.jobs,
     }));
+  }
+
+  // Invoices
+  async createInvoice(invoice: InsertInvoice): Promise<Invoice> {
+    const [created] = await db.insert(invoices).values(invoice).returning();
+    return created;
+  }
+
+  async getInvoice(id: string): Promise<Invoice | undefined> {
+    const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id));
+    return invoice || undefined;
+  }
+
+  async getInvoicesByJob(jobId: string): Promise<Invoice[]> {
+    return db.select().from(invoices).where(eq(invoices.jobId, jobId)).orderBy(desc(invoices.createdAt));
+  }
+
+  async getInvoicesByUser(userId: string): Promise<Invoice[]> {
+    return db.select().from(invoices).where(or(eq(invoices.technicianId, userId), eq(invoices.customerId, userId))).orderBy(desc(invoices.createdAt));
+  }
+
+  async updateInvoiceStatus(id: string, status: string): Promise<Invoice | undefined> {
+    const [updated] = await db.update(invoices).set({ status }).where(eq(invoices.id, id)).returning();
+    return updated || undefined;
   }
 }
 

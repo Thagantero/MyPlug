@@ -53,8 +53,45 @@ export default function JobDetailPage() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
 
+  const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
+  const [invoiceAmount, setInvoiceAmount] = useState("");
+  const [invoiceDescription, setInvoiceDescription] = useState("");
+
   const { data: job, isLoading } = useQuery<JobWithCustomer>({
     queryKey: ["/api/jobs", params.id],
+  });
+
+  const { data: jobInvoices } = useQuery<any[]>({
+    queryKey: ["/api/jobs", params.id, "invoices"],
+    enabled: !!params.id,
+  });
+
+  const createInvoiceMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", "/api/invoices", {
+        jobId: params.id,
+        customerId: job?.customerId,
+        amount: Number(invoiceAmount),
+        description: invoiceDescription,
+      });
+    },
+    onSuccess: () => {
+      toast({ title: "Invoice sent to customer" });
+      setIsInvoiceDialogOpen(false);
+      setInvoiceAmount("");
+      setInvoiceDescription("");
+      queryClient.invalidateQueries({ queryKey: ["/api/jobs", params.id, "invoices"] });
+    },
+  });
+
+  const payInvoiceMutation = useMutation({
+    mutationFn: async (invoiceId: string) => {
+      return apiRequest("PATCH", `/api/invoices/${invoiceId}/status`, { status: "paid" });
+    },
+    onSuccess: () => {
+      toast({ title: "Invoice marked as paid" });
+      queryClient.invalidateQueries({ queryKey: ["/api/jobs", params.id, "invoices"] });
+    },
   });
 
   const { data: applications } = useQuery<JobApplicationWithDetails[]>({
@@ -204,9 +241,49 @@ export default function JobDetailPage() {
                     <CardTitle className="text-xl md:text-2xl">{job.title}</CardTitle>
                   </div>
                   {isOwner && job.status === "in_progress" && (
-                    <Button onClick={() => completeJobMutation.mutate()} disabled={completeJobMutation.isPending}>
-                      Mark as Completed
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button onClick={() => completeJobMutation.mutate()} disabled={completeJobMutation.isPending}>
+                        Mark as Completed
+                      </Button>
+                    </div>
+                  )}
+                  {user?.role === "technician" && user.id === applications?.find(a => a.status === "accepted")?.technicianId && job.status === "in_progress" && (
+                    <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button variant="outline">Send Invoice</Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Create Invoice</DialogTitle>
+                          <DialogDescription>Send an invoice to the customer for your services.</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <div>
+                            <Label>Amount (KES)</Label>
+                            <Input 
+                              type="number" 
+                              value={invoiceAmount} 
+                              onChange={(e) => setInvoiceAmount(e.target.value)}
+                              placeholder="e.g. 5000"
+                            />
+                          </div>
+                          <div>
+                            <Label>Description</Label>
+                            <Textarea 
+                              value={invoiceDescription} 
+                              onChange={(e) => setInvoiceDescription(e.target.value)}
+                              placeholder="Work performed..."
+                            />
+                          </div>
+                        </div>
+                        <DialogFooter>
+                          <Button variant="outline" onClick={() => setIsInvoiceDialogOpen(false)}>Cancel</Button>
+                          <Button onClick={() => createInvoiceMutation.mutate()} disabled={createInvoiceMutation.isPending}>
+                            Send Invoice
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
                   )}
                 </div>
               </CardHeader>
@@ -251,6 +328,35 @@ export default function JobDetailPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {jobInvoices && jobInvoices.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Invoices & Receipts</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {jobInvoices.map((invoice) => (
+                    <div key={invoice.id} className="flex items-center justify-between p-4 rounded-lg border">
+                      <div>
+                        <p className="font-semibold text-primary">KES {Number(invoice.amount).toLocaleString()}</p>
+                        <p className="text-sm text-muted-foreground">{invoice.description}</p>
+                        <p className="text-xs text-muted-foreground">{new Date(invoice.createdAt).toLocaleDateString()}</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Badge variant={invoice.status === "paid" ? "default" : "destructive"}>
+                          {invoice.status === "paid" ? "Paid (Receipt)" : "Unpaid (Invoice)"}
+                        </Badge>
+                        {isOwner && invoice.status === "unpaid" && (
+                          <Button size="sm" onClick={() => payInvoiceMutation.mutate(invoice.id)} disabled={payInvoiceMutation.isPending}>
+                            Mark as Paid
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
 
             {isOwner && applications && applications.length > 0 && (
               <Card className="overflow-visible">

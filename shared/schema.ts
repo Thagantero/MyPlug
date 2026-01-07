@@ -125,7 +125,27 @@ export type JobApplicationWithDetails = JobApplication & {
   technician: User & { technicianProfile: TechnicianProfile | null };
 };
 
-// ===== ZOD VALIDATION SCHEMAS =====
+export const invoices = pgTable("invoices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  jobId: varchar("job_id").notNull().references(() => jobs.id),
+  technicianId: varchar("technician_id").notNull().references(() => users.id),
+  customerId: varchar("customer_id").notNull().references(() => users.id),
+  amount: numeric("amount").notNull(),
+  status: text("status").default("unpaid"), // "unpaid" | "paid"
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type Invoice = typeof invoices.$inferSelect;
+export type InsertInvoice = typeof invoices.$inferInsert;
+
+export const insertInvoiceSchema = z.object({
+  jobId: z.string(),
+  technicianId: z.string(),
+  customerId: z.string(),
+  amount: z.number(),
+  description: z.string().optional(),
+});
 
 export const loginSchema = z.object({
   email: z.string().email(),
