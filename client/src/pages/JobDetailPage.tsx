@@ -240,11 +240,74 @@ export default function JobDetailPage() {
                     </div>
                     <CardTitle className="text-xl md:text-2xl">{job.title}</CardTitle>
                   </div>
-                  {isOwner && job.status === "in_progress" && (
+                  {(isOwner || job.status === "open" || !job.status) && job.status !== "completed" && (
                     <div className="flex gap-2">
-                      <Button onClick={() => completeJobMutation.mutate()} disabled={completeJobMutation.isPending}>
-                        Mark as Completed
-                      </Button>
+                      {isOwner && job.status === "in_progress" && (
+                        <Button onClick={() => completeJobMutation.mutate()} disabled={completeJobMutation.isPending}>
+                          Mark as Completed
+                        </Button>
+                      )}
+                      {!isOwner && canApply && (
+                        <Dialog open={isApplyDialogOpen} onOpenChange={setIsApplyDialogOpen}>
+                          <DialogTrigger asChild>
+                            <Button size="lg" data-testid="button-apply">
+                              <Send className="h-4 w-4 mr-2" />
+                              Apply for this job
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Apply for this job</DialogTitle>
+                              <DialogDescription>
+                                Send your proposal to the customer. A compelling cover letter increases your chances.
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="space-y-4 py-4">
+                              <div>
+                                <Label htmlFor="proposedPrice">Your Price (KES)</Label>
+                                <Input
+                                  id="proposedPrice"
+                                  type="number"
+                                  placeholder="e.g. 5000"
+                                  value={proposedPrice}
+                                  onChange={(e) => setProposedPrice(e.target.value)}
+                                  data-testid="input-proposed-price"
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor="coverLetter">Cover Letter</Label>
+                                <Textarea
+                                  id="coverLetter"
+                                  placeholder="Introduce yourself and explain why you're the right person for this job..."
+                                  rows={5}
+                                  value={coverLetter}
+                                  onChange={(e) => setCoverLetter(e.target.value)}
+                                  data-testid="input-cover-letter"
+                                />
+                              </div>
+                            </div>
+                            <DialogFooter>
+                              <Button variant="outline" onClick={() => setIsApplyDialogOpen(false)}>
+                                Cancel
+                              </Button>
+                              <Button 
+                                onClick={() => applyMutation.mutate()}
+                                disabled={applyMutation.isPending}
+                                data-testid="button-submit-application"
+                              >
+                                {applyMutation.isPending ? (
+                                  <>
+                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                    Submitting...
+                                  </>
+                                ) : (
+                                  "Submit Application"
+                                )}
+                              </Button>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
+                      )}
                     </div>
                   )}
                   {user?.role === "technician" && user.id === applications?.find(a => a.status === "accepted")?.technicianId && job.status === "in_progress" && (
@@ -390,7 +453,7 @@ export default function JobDetailPage() {
                           <p className="text-xs text-muted-foreground">
                             Applied {formatTimeAgo(app.createdAt)}
                           </p>
-                          {isOwner && job.status === "open" && app.status === "pending" && (
+                          {isOwner && (job.status === "open" || !job.status) && app.status === "pending" && (
                             <div className="flex gap-2">
                               <Button 
                                 size="sm" 
@@ -415,18 +478,6 @@ export default function JobDetailPage() {
                               >
                                 <Check className="h-3 w-3 mr-1" /> Accept
                               </Button>
-                              {app.technician.phone && (
-                                <Button 
-                                  size="sm" 
-                                  variant="outline"
-                                  className="h-7"
-                                  asChild
-                                >
-                                  <a href={`tel:${app.technician.phone}`}>
-                                    <Phone className="h-3 w-3 mr-1" /> Call
-                                  </a>
-                                </Button>
-                              )}
                             </div>
                           )}
                           {app.status !== "pending" && (
