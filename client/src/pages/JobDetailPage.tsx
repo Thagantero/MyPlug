@@ -156,9 +156,9 @@ export default function JobDetailPage() {
     );
   }
 
-  const categoryInfo = getCategoryInfo(job.category);
+  const categoryInfoValue = job.category ? getCategoryInfo(job.category) : null;
   const isOwner = user?.id === job.customerId;
-  const canApply = isAuthenticated && user?.role === "technician" && job.status === "open" && !hasApplied;
+  const canApply = isAuthenticated && user?.role === "technician" && (job.status === "open" || !job.status) && !hasApplied;
 
   const statusColors: Record<string, string> = {
     open: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
@@ -191,14 +191,14 @@ export default function JobDetailPage() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2 mb-2">
-                      {categoryInfo && (
+                      {categoryInfoValue && (
                         <Badge variant="secondary">
-                          <categoryInfo.icon className="h-3 w-3 mr-1" />
-                          {categoryInfo.label}
+                          <categoryInfoValue.icon className="h-3 w-3 mr-1" />
+                          {categoryInfoValue.label}
                         </Badge>
                       )}
-                      <Badge className={statusColors[job.status]}>
-                        {job.status.replace("_", " ")}
+                      <Badge className={job.status ? statusColors[job.status] : statusColors.open}>
+                        {(job.status || "open").replace("_", " ")}
                       </Badge>
                     </div>
                     <CardTitle className="text-xl md:text-2xl">{job.title}</CardTitle>
