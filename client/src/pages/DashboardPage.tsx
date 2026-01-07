@@ -267,7 +267,7 @@ export default function DashboardPage() {
                     <div key={app.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors">
                       <div className="min-w-0">
                         <Link href={`/jobs/${app.jobId}`}>
-                          <p className="font-medium hover:text-primary truncate">{app.job?.title || "Untitled Job"}</p>
+                          <p className="font-medium hover:text-primary truncate">{(app as any).job?.title || "Untitled Job"}</p>
                         </Link>
                         <p className="text-xs text-muted-foreground capitalize">Status: {app.status || "pending"}</p>
                       </div>
