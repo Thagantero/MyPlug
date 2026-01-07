@@ -195,6 +195,8 @@ export default function JobDetailPage() {
 
   const categoryInfoValue = job.category ? getCategoryInfo(job.category) : null;
   const isOwner = user?.id === job.customerId;
+  const applicationsByAcceptedTech = applications?.find(a => a.status === "accepted");
+  const isAcceptedTechnician = user?.id === applicationsByAcceptedTech?.technicianId;
   const canApply = isAuthenticated && user?.role === "technician" && (job.status === "open" || !job.status) && !hasApplied;
 
   const statusColors: Record<string, string> = {
@@ -240,14 +242,52 @@ export default function JobDetailPage() {
                     </div>
                     <CardTitle className="text-xl md:text-2xl">{job.title}</CardTitle>
                   </div>
-                  {(isOwner || job.status === "open" || !job.status) && job.status !== "completed" && (
+                  {(isOwner || job.status === "open" || !job.status || isAcceptedTechnician) && job.status !== "completed" && (
                     <div className="flex gap-2">
                       {isOwner && job.status === "in_progress" && (
                         <Button onClick={() => completeJobMutation.mutate()} disabled={completeJobMutation.isPending}>
                           Mark as Completed
                         </Button>
                       )}
-                      {!isOwner && canApply && (
+                      {isAcceptedTechnician && job.status === "in_progress" && (
+                        <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
+                          <DialogTrigger asChild>
+                            <Button variant="outline">Send Invoice</Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Create Invoice</DialogTitle>
+                              <DialogDescription>Send an invoice to the customer for your services.</DialogDescription>
+                            </DialogHeader>
+                            <div className="space-y-4 py-4">
+                              <div>
+                                <Label>Amount (KES)</Label>
+                                <Input 
+                                  type="number" 
+                                  value={invoiceAmount} 
+                                  onChange={(e) => setInvoiceAmount(e.target.value)}
+                                  placeholder="e.g. 5000"
+                                />
+                              </div>
+                              <div>
+                                <Label>Description</Label>
+                                <Textarea 
+                                  value={invoiceDescription} 
+                                  onChange={(e) => setInvoiceDescription(e.target.value)}
+                                  placeholder="Work performed..."
+                                />
+                              </div>
+                            </div>
+                            <DialogFooter>
+                              <Button variant="outline" onClick={() => setIsInvoiceDialogOpen(false)}>Cancel</Button>
+                              <Button onClick={() => createInvoiceMutation.mutate()} disabled={createInvoiceMutation.isPending}>
+                                Send Invoice
+                              </Button>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
+                      )}
+                      {!isOwner && !isAcceptedTechnician && canApply && (
                         <Dialog open={isApplyDialogOpen} onOpenChange={setIsApplyDialogOpen}>
                           <DialogTrigger asChild>
                             <Button size="lg" data-testid="button-apply">
@@ -309,44 +349,6 @@ export default function JobDetailPage() {
                         </Dialog>
                       )}
                     </div>
-                  )}
-                  {user?.role === "technician" && user.id === applications?.find(a => a.status === "accepted")?.technicianId && job.status === "in_progress" && (
-                    <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
-                      <DialogTrigger asChild>
-                        <Button variant="outline">Send Invoice</Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Create Invoice</DialogTitle>
-                          <DialogDescription>Send an invoice to the customer for your services.</DialogDescription>
-                        </DialogHeader>
-                        <div className="space-y-4 py-4">
-                          <div>
-                            <Label>Amount (KES)</Label>
-                            <Input 
-                              type="number" 
-                              value={invoiceAmount} 
-                              onChange={(e) => setInvoiceAmount(e.target.value)}
-                              placeholder="e.g. 5000"
-                            />
-                          </div>
-                          <div>
-                            <Label>Description</Label>
-                            <Textarea 
-                              value={invoiceDescription} 
-                              onChange={(e) => setInvoiceDescription(e.target.value)}
-                              placeholder="Work performed..."
-                            />
-                          </div>
-                        </div>
-                        <DialogFooter>
-                          <Button variant="outline" onClick={() => setIsInvoiceDialogOpen(false)}>Cancel</Button>
-                          <Button onClick={() => createInvoiceMutation.mutate()} disabled={createInvoiceMutation.isPending}>
-                            Send Invoice
-                          </Button>
-                        </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
                   )}
                 </div>
               </CardHeader>
