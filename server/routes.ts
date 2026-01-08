@@ -16,6 +16,7 @@ import {
   insertInvoiceSchema,
   jobApplications,
   invoices,
+  profileViews,
 } from "@shared/schema";
 import { z } from "zod";
 import connectPgSimple from "connect-pg-simple";
@@ -139,6 +140,22 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.get("/api/technicians/:id", async (req, res) => {
     const tech = await storage.getTechnicianWithProfile(req.params.id);
     if (!tech) return res.status(404).json({ message: "Technician not found" });
+
+    // Track profile view
+    if (req.session.userId && req.session.userId !== req.params.id) {
+      try {
+        await db.insert(profileViews).values({
+          technicianId: req.params.id,
+          viewerId: req.session.userId,
+        });
+        await db.update(technicianProfiles)
+          .set({ profileViews: sql`COALESCE(profile_views, 0) + 1` })
+          .where(eq(technicianProfiles.userId, req.params.id));
+      } catch (e) {
+        console.error("Failed to track profile view", e);
+      }
+    }
+
     res.json(tech);
   });
 

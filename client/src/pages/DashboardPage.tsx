@@ -269,7 +269,7 @@ export default function DashboardPage() {
                         <Link href={`/jobs/${app.jobId}`}>
                           <p className="font-medium hover:text-primary truncate">{app.job?.title || "Untitled Job"}</p>
                         </Link>
-                        <p className="text-xs text-muted-foreground capitalize">Status: {app.status || "pending"}</p>
+                        <p className="text-xs text-muted-foreground capitalize">Status: {app.job?.status?.replace("_", " ") || app.status || "pending"}</p>
                       </div>
                       <Badge variant={app.status === "accepted" ? "default" : "secondary"}>
                         {app.status || "pending"}

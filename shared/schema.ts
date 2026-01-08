@@ -38,6 +38,14 @@ export const technicianProfiles = pgTable("technician_profiles", {
   totalRating: numeric("total_rating").default("0"),
   reviewCount: integer("review_count").default(0),
   completedJobs: integer("completed_jobs").default(0),
+  profileViews: integer("profile_views").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const profileViews = pgTable("profile_views", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  technicianId: varchar("technician_id").notNull().references(() => users.id),
+  viewerId: varchar("viewer_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

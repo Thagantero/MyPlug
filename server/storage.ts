@@ -491,12 +491,22 @@ export class DatabaseStorage implements IStorage {
     if (role === "technician") {
       const [profile] = await db.select().from(technicianProfiles).where(eq(technicianProfiles.userId, userId));
       const [appCount] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(jobApplications).where(eq(jobApplications.technicianId, userId));
+      
+      const [completedJobCount] = await db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(jobApplications)
+        .innerJoin(jobs, eq(jobApplications.jobId, jobs.id))
+        .where(and(
+          eq(jobApplications.technicianId, userId),
+          eq(jobApplications.status, "accepted"),
+          eq(jobs.status, "completed")
+        ));
 
       return {
-        completedJobs: profile?.completedJobs || 0,
+        completedJobs: completedJobCount?.count || profile?.completedJobs || 0,
         averageRating: profile?.totalRating ? parseFloat(profile.totalRating) : 0,
         pendingApplications: appCount?.count || 0,
-        totalViews: 0,
+        totalViews: profile?.profileViews || 0,
       };
     } else if (role === "customer") {
       const [jobCount] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(jobs).where(eq(jobs.customerId, userId));
