@@ -1,5 +1,8 @@
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
 import { Layout } from "@/components/layout/Layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,7 +26,7 @@ import {
   ArrowRight,
   History
 } from "lucide-react";
-import type { Job, JobApplicationWithDetails } from "@shared/schema";
+import type { Job, JobApplicationWithDetails, ReviewWithUsers } from "@shared/schema";
 
 interface DashboardStats {
   totalJobs?: number;
@@ -40,6 +43,24 @@ export default function DashboardPage() {
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
     enabled: !!user,
+  });
+
+  const { data: reviews } = useQuery<ReviewWithUsers[]>({ 
+    queryKey: [isTechnician ? `/api/technicians/${user?.id}/reviews` : ""],
+    enabled: !!isTechnician && !!user?.id
+  });
+
+  const toast = useToast().toast;
+
+  const replyMutation = useMutation({
+    mutationFn: async ({ reviewId, reply }: { reviewId: string; reply: string }) => {
+      const res = await apiRequest("PATCH", `/api/reviews/${reviewId}`, { reply });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/technicians/${user?.id}/reviews`] });
+      toast({ title: "Reply posted" });
+    }
   });
 
   const { data: customerJobs, isLoading: jobsLoading } = useQuery<Job[]>({
@@ -255,57 +276,111 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">
-          <Card className="overflow-visible">
-            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-4">
-              <CardTitle className="text-lg">Job History</CardTitle>
-              <History className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {isTechnician ? (
-                technicianApplications?.length ? (
-                  technicianApplications.map((app) => (
-                    <div key={app.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors">
-                      <div className="min-w-0">
-                        <Link href={`/jobs/${app.jobId}`}>
-                          <p className="font-medium hover:text-primary truncate">{app.job?.title || "Untitled Job"}</p>
-                        </Link>
-                        <p className="text-xs text-muted-foreground capitalize">Status: {app.job?.status?.replace("_", " ") || app.status || "pending"}</p>
+          <div className="space-y-6">
+            <Card className="overflow-visible">
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-4">
+                <CardTitle className="text-lg">Job History</CardTitle>
+                <History className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {isTechnician ? (
+                  technicianApplications?.length ? (
+                    technicianApplications.map((app) => (
+                      <div key={app.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors">
+                        <div className="min-w-0">
+                          <Link href={`/jobs/${app.jobId}`}>
+                            <p className="font-medium hover:text-primary truncate">{app.job?.title || "Untitled Job"}</p>
+                          </Link>
+                          <p className="text-xs text-muted-foreground capitalize">Status: {app.job?.status?.replace("_", " ") || app.status || "pending"}</p>
+                        </div>
+                        <Badge variant={app.status === "accepted" ? "default" : "secondary"}>
+                          {app.status || "pending"}
+                        </Badge>
                       </div>
-                      <Badge variant={app.status === "accepted" ? "default" : "secondary"}>
-                        {app.status || "pending"}
-                      </Badge>
+                    ))
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">No job history yet</p>
                     </div>
-                  ))
+                  )
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <p className="text-sm">No job history yet</p>
-                  </div>
-                )
-              ) : (
-                customerJobs?.length ? (
-                  customerJobs.map((job) => (
-                    <div key={job.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors">
-                      <div className="min-w-0">
-                        <Link href={`/jobs/${job.id}`}>
-                          <p className="font-medium hover:text-primary truncate">{job.title}</p>
-                        </Link>
-                        <p className="text-xs text-muted-foreground capitalize">Status: {job.status?.replace("_", " ") || "open"}</p>
+                  customerJobs?.length ? (
+                    customerJobs.map((job) => (
+                      <div key={job.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors">
+                        <div className="min-w-0">
+                          <Link href={`/jobs/${job.id}`}>
+                            <p className="font-medium hover:text-primary truncate">{job.title}</p>
+                          </Link>
+                          <p className="text-xs text-muted-foreground capitalize">Status: {job.status?.replace("_", " ") || "open"}</p>
+                        </div>
+                        <Badge variant={job.status === "open" ? "default" : "secondary"} className="capitalize">
+                          {(job.status || "open").replace("_", " ")}
+                        </Badge>
                       </div>
-                      <Badge variant={job.status === "open" ? "default" : "secondary"} className="capitalize">
-                        {(job.status || "open").replace("_", " ")}
-                      </Badge>
+                    ))
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">No job history yet</p>
                     </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <p className="text-sm">No job history yet</p>
-                  </div>
-                )
-              )}
-            </CardContent>
-          </Card>
+                  )
+                )}
+              </CardContent>
+            </Card>
+
+            {isTechnician && reviews && reviews.length > 0 && (
+              <Card className="overflow-visible">
+                <CardHeader>
+                  <CardTitle className="text-lg">Recent Reviews</CardTitle>
+                  <CardDescription>View and reply to customer feedback</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {reviews.map((review) => (
+                    <div key={review.id} className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-8 w-8">
+                            <AvatarImage src={review.customer.profilePhoto || undefined} />
+                            <AvatarFallback>{review.customer.fullName[0]}</AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="text-sm font-medium">{review.customer.fullName}</p>
+                            <div className="flex gap-0.5">
+                              {Array.from({ length: 5 }).map((_, i) => (
+                                <Star key={i} className={`h-3 w-3 ${i < review.rating ? "text-yellow-500 fill-yellow-500" : "text-muted-foreground"}`} />
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-xs text-muted-foreground">{formatTimeAgo(new Date(review.createdAt || ""))}</span>
+                      </div>
+                      <p className="text-sm mb-3">{review.comment}</p>
+                      
+                      {review.reply ? (
+                        <div className="mt-3 p-3 rounded bg-muted/50 border-l-2 border-primary">
+                          <p className="text-xs font-semibold text-primary mb-1">Your Reply:</p>
+                          <p className="text-xs">{review.reply}</p>
+                        </div>
+                      ) : (
+                        <form className="mt-3 flex gap-2" onSubmit={(e) => {
+                          e.preventDefault();
+                          const formData = new FormData(e.currentTarget);
+                          const reply = formData.get("reply") as string;
+                          if (reply) replyMutation.mutate({ reviewId: review.id, reply });
+                        }}>
+                          <Input name="reply" placeholder="Write a reply..." className="h-8 text-xs" />
+                          <Button size="sm" type="submit" className="h-8" disabled={replyMutation.isPending}>
+                            Reply
+                          </Button>
+                        </form>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
 
           <div className="space-y-6">
             <Card className="overflow-visible">

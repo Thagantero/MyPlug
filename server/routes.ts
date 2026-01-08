@@ -309,6 +309,20 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  app.get("/api/technicians/:id/reviews", async (req, res) => {
+    const reviews = await storage.getReviewsForTechnician(req.params.id);
+    res.json(reviews);
+  });
+
+  app.patch("/api/reviews/:id", requireAuth, async (req, res) => {
+    try {
+      const review = await storage.updateReview(req.params.id, req.body);
+      if (!review) return res.status(404).json({ message: "Review not found" });
+      res.json(review);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to update review" });
+    }
+  });
   app.post("/api/technicians/:id/reviews", requireAuth, async (req, res) => {
     try {
       const data = insertReviewSchema.parse({

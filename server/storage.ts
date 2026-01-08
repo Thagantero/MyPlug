@@ -79,9 +79,10 @@ export interface IStorage {
   // Reviews
   createReview(review: InsertReview): Promise<Review>;
   getReviewsForTechnician(technicianId: string): Promise<ReviewWithUsers[]>;
-  updateTechnicianRating(technicianId: string): Promise<void>;
+  updateReview(id: string, updates: Partial<Review>): Promise<Review | undefined>;
+}
 
-  // Invoices
+export class DatabaseStorage implements IStorage {
   createInvoice(invoice: InsertInvoice): Promise<Invoice>;
   getInvoice(id: string): Promise<Invoice | undefined>;
   getInvoicesByJob(jobId: string): Promise<Invoice[]>;
@@ -421,6 +422,11 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
+  async updateReview(id: string, updates: Partial<Review>): Promise<Review | undefined> {
+    const [review] = await db.update(reviews).set(updates).where(eq(reviews.id, id)).returning();
+    return review || undefined;
+  }
+
   async updateTechnicianRating(technicianId: string): Promise<void> {
     const result = await db
       .select({
@@ -546,11 +552,12 @@ export class DatabaseStorage implements IStorage {
 
     return results.map(row => ({
       ...row.job_applications,
+      jobId: row.job_applications.jobId,
+      job: row.jobs,
       technician: {
         ...row.users,
         technicianProfile: row.technician_profiles,
       },
-      job: row.jobs,
     }));
   }
 

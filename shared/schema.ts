@@ -81,6 +81,7 @@ export const reviews = pgTable("reviews", {
   jobId: varchar("job_id").references(() => jobs.id),
   rating: integer("rating").notNull(), // 1-5
   comment: text("comment"),
+  reply: text("reply"),
   images: text("images").array(),
   createdAt: timestamp("created_at").defaultNow(),
 });
