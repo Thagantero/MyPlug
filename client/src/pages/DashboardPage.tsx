@@ -40,6 +40,9 @@ interface DashboardStats {
 export default function DashboardPage() {
   const { user, isLoading: authLoading } = useAuth();
 
+  const isTechnician = user?.role === "technician";
+  const isCustomer = user?.role === "customer";
+
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
     enabled: !!user,
@@ -102,9 +105,6 @@ export default function DashboardPage() {
   const getInitials = (name: string) => {
     return name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
   };
-
-  const isTechnician = user.role === "technician";
-  const isCustomer = user.role === "customer";
 
   return (
     <Layout>
