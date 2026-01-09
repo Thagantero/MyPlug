@@ -370,8 +370,13 @@ export default function DashboardPage() {
                           if (reply) replyMutation.mutate({ reviewId: review.id, reply });
                         }}>
                           <Input name="reply" placeholder="Write a reply..." className="h-8 text-xs" />
-                          <Button size="sm" type="submit" className="h-8" disabled={replyMutation.isPending}>
-                            Reply
+                          <Button 
+                            size="sm" 
+                            type="submit" 
+                            className="h-8" 
+                            disabled={replyMutation.isPending}
+                          >
+                            {replyMutation.isPending ? "Replying..." : "Reply"}
                           </Button>
                         </form>
                       )}
