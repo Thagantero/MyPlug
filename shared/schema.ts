@@ -144,6 +144,17 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const invoices = pgTable("invoices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  jobId: varchar("job_id").notNull().references(() => jobs.id),
+  technicianId: varchar("technician_id").notNull().references(() => users.id),
+  customerId: varchar("customer_id").notNull().references(() => users.id),
+  amount: numeric("amount").notNull(),
+  status: text("status").default("unpaid"), // "unpaid" | "paid"
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
 

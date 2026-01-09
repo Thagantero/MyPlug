@@ -387,6 +387,23 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
+  // Notifications
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const [n] = await db.insert(notifications).values(notification).returning();
+    return n;
+  }
+  async getNotifications(userId: string): Promise<Notification[]> {
+    return db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt));
+  }
+  async getUnreadCount(userId: string): Promise<number> {
+    const [c] = await db.select({ count: count() }).from(notifications).where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
+    return Number(c.count);
+  }
+  async markAsRead(id: string): Promise<Notification | undefined> {
+    const [n] = await db.update(notifications).set({ isRead: true }).where(eq(notifications.id, id)).returning();
+    return n || undefined;
+  }
+
   // Invoices
   async createInvoice(invoice: InsertInvoice): Promise<Invoice> {
     const [created] = await db.insert(invoices).values(invoice).returning();
