@@ -134,16 +134,18 @@ export type JobApplicationWithDetails = JobApplication & {
   technician: User & { technicianProfile: TechnicianProfile | null };
 };
 
-export const invoices = pgTable("invoices", {
+export const notifications = pgTable("notifications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  jobId: varchar("job_id").notNull().references(() => jobs.id),
-  technicianId: varchar("technician_id").notNull().references(() => users.id),
-  customerId: varchar("customer_id").notNull().references(() => users.id),
-  amount: numeric("amount").notNull(),
-  status: text("status").default("unpaid"), // "unpaid" | "paid"
-  description: text("description"),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  type: text("type").notNull(),
+  entityId: varchar("entity_id"),
+  message: text("message").notNull(),
+  isRead: boolean("is_read").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = typeof notifications.$inferInsert;
 
 export type Invoice = typeof invoices.$inferSelect;
 export type InsertInvoice = typeof invoices.$inferInsert;

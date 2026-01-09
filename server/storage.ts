@@ -101,7 +101,11 @@ export interface IStorage {
   }>;
   getDashboardStats(userId: string, role: string): Promise<any>;
   getJobsByCustomer(customerId: string): Promise<Job[]>;
-  getApplicationsByTechnician(technicianId: string): Promise<JobApplicationWithDetails[]>;
+  // Notifications
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  getNotifications(userId: string): Promise<Notification[]>;
+  getUnreadCount(userId: string): Promise<number>;
+  markAsRead(id: string): Promise<Notification | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
