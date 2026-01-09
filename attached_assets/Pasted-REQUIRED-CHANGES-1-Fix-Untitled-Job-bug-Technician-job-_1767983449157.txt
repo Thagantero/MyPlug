@@ -1,0 +1,145 @@
+REQUIRED CHANGES
+1. Fix “Untitled Job” bug
+
+Technician job history sometimes shows "Untitled Job"
+
+Ensure backend job application APIs always include related job data
+
+Join jobs when fetching technician applications
+
+Frontend must not show fake fallback titles
+
+If job data is missing, hide the row or show "Job unavailable"
+
+2. Show technician review replies to customers
+
+Customers must see technician replies:
+
+On customer dashboard
+
+On job detail page
+
+On technician public profile
+
+Ensure review APIs return the reply field
+
+Display replies in a visually distinct block labeled “Technician Reply”
+
+3. Notifications system (API + DB + UI)
+Notification events
+
+Customer
+
+Technician applied to job
+
+Application accepted / rejected
+
+Job completed
+
+Technician replied to review
+
+Technician
+
+Application accepted / rejected
+
+New review received
+
+Database
+
+Create notifications table:
+
+id
+userId
+type
+entityId
+message
+isRead
+createdAt
+
+API routes
+GET    /api/notifications
+GET    /api/notifications/unread-count
+PATCH  /api/notifications/:id/read
+
+
+Create notifications server-side when events occur.
+
+4. Dashboard notifications UI
+
+Add Notifications card to dashboard
+
+Show newest first
+
+Display time ago
+
+Show empty state when none exist
+
+5. Unread count badge
+
+Add 🔔 bell icon in dashboard header
+
+Show unread count badge
+
+Hide badge when count = 0
+
+Clicking a notification marks it as read
+
+6. Real-time notifications
+
+Use WebSockets or Server-Sent Events
+
+Push notifications instantly
+
+Update notification list and unread count without refresh
+
+Invalidate React Query cache on new events
+
+Clean up connection on logout
+
+7. Refactor dashboard into clean components
+
+Split dashboard into:
+
+DashboardHeader.tsx
+DashboardStats.tsx
+JobHistoryCard.tsx
+ReviewsCard.tsx
+NotificationsCard.tsx
+QuickActionsCard.tsx
+
+
+Move logic into custom hooks:
+
+useDashboardStats
+
+useNotifications
+
+Keep components role-aware
+
+No business logic in main DashboardPage
+
+CODE QUALITY
+
+Fully type-safe
+
+React Query best practices
+
+Clean, production-ready code
+
+Proper loading and empty states
+
+No duplicated logic
+
+OUTPUT EXPECTATION
+
+Bug-free job history
+
+Review replies visible to customers
+
+Fully working notifications system
+
+Real-time updates
+
+Unread badge working
+
+Clean, modular dashboard code
