@@ -23,14 +23,40 @@ import {
   Search,
   Plus,
   LayoutDashboard,
-  Shield
+  Shield,
+  Bell
 } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import type { Notification } from "@shared/schema";
 
 export function Header() {
   const [location, navigate] = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const queryClient = useQueryClient();
+
+  const { data: unreadCount } = useQuery<{ count: number }>({
+    queryKey: ["/api/notifications/unread/count"],
+    enabled: isAuthenticated,
+    refetchInterval: 30000, // Poll every 30s
+  });
+
+  const { data: notifications } = useQuery<Notification[]>({
+    queryKey: ["/api/notifications"],
+    enabled: isAuthenticated,
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("POST", `/api/notifications/${id}/read`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread/count"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+    },
+  });
 
   const handleLogout = async () => {
     await logout();
@@ -94,6 +120,48 @@ export function Header() {
 
             {isAuthenticated && user ? (
               <>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="relative" data-testid="button-notifications">
+                      <Bell className="h-5 w-5" />
+                      {unreadCount && unreadCount.count > 0 && (
+                        <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+                          {unreadCount.count}
+                        </span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-80">
+                    <div className="flex items-center justify-between p-4 border-b">
+                      <h3 className="font-semibold text-sm">Notifications</h3>
+                      {unreadCount && unreadCount.count > 0 && (
+                        <span className="text-xs text-muted-foreground">{unreadCount.count} unread</span>
+                      )}
+                    </div>
+                    <div className="max-h-[400px] overflow-y-auto">
+                      {!notifications?.length ? (
+                        <div className="p-8 text-center text-muted-foreground text-sm">
+                          No notifications yet
+                        </div>
+                      ) : (
+                        notifications.map((n) => (
+                          <DropdownMenuItem 
+                            key={n.id} 
+                            className={`flex flex-col items-start gap-1 p-4 cursor-pointer focus:bg-muted ${!n.isRead ? "bg-muted/30" : ""}`}
+                            onSelect={() => !n.isRead && markReadMutation.mutate(n.id)}
+                          >
+                            <div className="flex w-full justify-between gap-2">
+                              <span className="text-xs font-medium text-primary uppercase tracking-wider">{n.type.replace("_", " ")}</span>
+                              <span className="text-[10px] text-muted-foreground">{new Date(n.createdAt!).toLocaleDateString()}</span>
+                            </div>
+                            <p className="text-sm line-clamp-2">{n.message}</p>
+                          </DropdownMenuItem>
+                        ))
+                      )}
+                    </div>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
                 {user.role === "customer" && (
                   <Link href="/jobs/new" className="hidden sm:block">
                     <Button size="sm" data-testid="button-post-job">

@@ -67,6 +67,34 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     cookie: { secure: process.env.NODE_ENV === "production", httpOnly: true, maxAge: 30*24*60*60*1000 },
   }));
 
+  // ===== NOTIFICATIONS =====
+  app.get("/api/notifications", requireAuth, async (req, res) => {
+    try {
+      const notifications = await storage.getNotifications(req.session.userId!);
+      res.json(notifications);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  app.get("/api/notifications/unread/count", requireAuth, async (req, res) => {
+    try {
+      const count = await storage.getUnreadCount(req.session.userId!);
+      res.json({ count });
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch unread count" });
+    }
+  });
+
+  app.post("/api/notifications/:id/read", requireAuth, async (req, res) => {
+    try {
+      const notification = await storage.markAsRead(req.params.id);
+      res.json(notification);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to mark as read" });
+    }
+  });
+
   // ===== AUTH =====
   app.post("/api/auth/register", async (req, res) => {
     try {
@@ -207,6 +235,15 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         ...data,
         proposedPrice: data.proposedPrice?.toString() || null,
       });
+
+      // Notify customer
+      await storage.createNotification({
+        userId: job.customerId,
+        type: "job_application",
+        entityId: application.id,
+        message: `New application received for your job: ${job.title}`,
+      });
+
       res.json(application);
     } catch (err: any) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
@@ -303,6 +340,14 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         await storage.updateJob(job.id, { status: "in_progress" });
       }
 
+      // Notify technician
+      await storage.createNotification({
+        userId: application.technicianId,
+        type: "application_status",
+        entityId: application.id,
+        message: `Your application for "${job.title}" has been ${status}`,
+      });
+
       res.json(updated);
     } catch (err) {
       res.status(500).json({ message: "Failed to update application status" });
@@ -331,6 +376,15 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         technicianId: req.params.id,
       });
       const review = await storage.createReview(data);
+
+      // Notify technician
+      await storage.createNotification({
+        userId: req.params.id,
+        type: "review",
+        entityId: review.id,
+        message: "You have received a new review!",
+      });
+
       res.json(review);
     } catch (err: any) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });

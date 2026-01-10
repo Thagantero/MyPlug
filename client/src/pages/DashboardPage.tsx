@@ -285,21 +285,19 @@ export default function DashboardPage() {
               <CardContent className="space-y-4">
                 {isTechnician ? (
                   technicianApplications?.length ? (
-                    technicianApplications
-                      .filter(app => !!app.job)
-                      .map((app) => (
-                        <div key={app.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors">
-                          <div className="min-w-0">
-                            <Link href={`/jobs/${app.jobId}`}>
-                              <p className="font-medium hover:text-primary truncate">{app.job.title}</p>
-                            </Link>
-                            <p className="text-xs text-muted-foreground capitalize">Status: {app.job.status.replace("_", " ")}</p>
-                          </div>
-                          <Badge variant={app.status === "accepted" ? "default" : "secondary"}>
-                            {app.status || "pending"}
-                          </Badge>
+                    technicianApplications.map((app) => (
+                      <div key={app.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors">
+                        <div className="min-w-0">
+                          <Link href={`/jobs/${app.jobId}`}>
+                            <p className="font-medium hover:text-primary truncate">{app.job?.title || "Untitled Job"}</p>
+                          </Link>
+                          <p className="text-xs text-muted-foreground capitalize">Status: {app.job?.status?.replace("_", " ") || app.status || "pending"}</p>
                         </div>
-                      ))
+                        <Badge variant={app.status === "accepted" ? "default" : "secondary"}>
+                          {app.status || "pending"}
+                        </Badge>
+                      </div>
+                    ))
                   ) : (
                     <div className="text-center py-8 text-muted-foreground">
                       <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-50" />
