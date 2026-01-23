@@ -1,6 +1,20 @@
-node_modules
-dist
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# OS junk
 .DS_Store
-server/public
-vite.config.ts.*
+
+# Env files
+.env
+
+# Public assets (generated)
+server/public/
+
+# Vite config backups (if intentional)
+vite.config.*
+
+# Archives
 *.tar.gz
