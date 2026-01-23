@@ -39,7 +39,7 @@ export interface IStorage {
   getTechnicianProfile(userId: string): Promise<TechnicianProfile | undefined>;
   createTechnicianProfile(profile: InsertTechnicianProfile): Promise<TechnicianProfile>;
   updateTechnicianProfile(id: string, updates: Partial<InsertTechnicianProfile>): Promise<TechnicianProfile | undefined>;
-  
+
   // Technicians (with profiles)
   getTechnicianWithProfile(userId: string): Promise<TechnicianWithProfile | undefined>;
   searchTechnicians(filters: {
@@ -169,7 +169,7 @@ export class DatabaseStorage implements IStorage {
     if (!user) return undefined;
 
     const [profile] = await db.select().from(technicianProfiles).where(eq(technicianProfiles.userId, userId));
-    
+
     return {
       ...user,
       technicianProfile: profile || null,
@@ -231,75 +231,175 @@ export class DatabaseStorage implements IStorage {
     return profile || undefined;
   }
 
-  // Jobs
-  async getJob(id: string): Promise<Job | undefined> {
-    const [job] = await db.select().from(jobs).where(eq(jobs.id, id));
-    return job || undefined;
+// ----------------------
+// Jobs & Job Applications
+// ----------------------
+
+async getJob(id: string): Promise<Job | undefined> {
+  const [job] = await db.select().from(jobs).where(eq(jobs.id, id));
+  return job || undefined;
+}
+
+async getJobWithCustomer(id: string): Promise<JobWithCustomer | undefined> {
+  const [result] = await db
+    .select()
+    .from(jobs)
+    .innerJoin(users, eq(jobs.customerId, users.id))
+    .where(eq(jobs.id, id));
+
+  if (!result) return undefined;
+
+  return { ...result.jobs, customer: result.users };
+}
+
+async createJob(job: InsertJob): Promise<Job> {
+  const [created] = await db.insert(jobs).values(job).returning();
+  return created;
+}
+
+async updateJob(id: string, updates: Partial<InsertJob>): Promise<Job | undefined> {
+  const [job] = await db.update(jobs).set(updates).where(eq(jobs.id, id)).returning();
+  return job || undefined;
+}
+
+async deleteJob(id: string): Promise<boolean> {
+  await db.delete(jobs).where(eq(jobs.id, id));
+  return true;
+}
+
+async searchJobs(filters: {
+  category?: string;
+  district?: string;
+  status?: string;
+  customerId?: string;
+  q?: string;
+  limit?: number;
+}): Promise<JobWithCustomer[]> {
+  const results = await db
+    .select()
+    .from(jobs)
+    .innerJoin(users, eq(jobs.customerId, users.id))
+    .orderBy(desc(jobs.createdAt))
+    .limit(filters.limit || 50);
+
+  let jobsWithCustomer = results.map(row => ({ ...row.jobs, customer: row.users }));
+
+  if (filters.category) jobsWithCustomer = jobsWithCustomer.filter(j => j.category === filters.category);
+  if (filters.district) jobsWithCustomer = jobsWithCustomer.filter(j => j.district === filters.district);
+  if (filters.status) jobsWithCustomer = jobsWithCustomer.filter(j => j.status === filters.status);
+  if (filters.customerId) jobsWithCustomer = jobsWithCustomer.filter(j => j.customerId === filters.customerId);
+  if (filters.q) {
+    const q = filters.q.toLowerCase();
+    jobsWithCustomer = jobsWithCustomer.filter(
+      j => j.title.toLowerCase().includes(q) || j.description.toLowerCase().includes(q)
+    );
   }
 
-  async getJobWithCustomer(id: string): Promise<JobWithCustomer | undefined> {
-    const [result] = await db.select().from(jobs).innerJoin(users, eq(jobs.customerId, users.id)).where(eq(jobs.id, id));
-    if (!result) return undefined;
-    return { ...result.jobs, customer: result.users };
-  }
+  return jobsWithCustomer;
+}
 
-  async createJob(job: InsertJob): Promise<Job> {
-    const [created] = await db.insert(jobs).values(job).returning();
-    return created;
-  }
+// ----------------------
+// Applied Jobs & Job Applications (Technician Dashboard)
+// ----------------------
 
-  async updateJob(id: string, updates: Partial<InsertJob>): Promise<Job | undefined> {
-    const [job] = await db.update(jobs).set(updates).where(eq(jobs.id, id)).returning();
-    return job || undefined;
-  }
+/**
+ * Fetch all jobs a technician has applied to, including job and customer details.
+ * Properly aliases customer and technician to avoid conflicts.
+ * Ensures `job.title` and `job.status` are always included for the dashboard.
+ */
+async getAppliedJobs(technicianId: string): Promise<JobApplicationWithDetails[]> {
+  const results = await db
+    .select({
+      job_application: jobApplications,
+      job: jobs,
+      customer: users.as("customer"),
+      technician: users.as("technician"),
+      technician_profile: technicianProfiles,
+    })
+    .from(jobApplications)
+    .innerJoin(jobs, eq(jobApplications.jobId, jobs.id))                                   // Job info
+    .innerJoin(users.as("customer"), eq(jobs.customerId, sql`customer.id`))              // Customer info
+    .innerJoin(users.as("technician"), eq(jobApplications.technicianId, sql`technician.id`)) // Technician info
+    .leftJoin(technicianProfiles, eq(sql`technician.id`, technicianProfiles.userId))     // Technician profile
+    .where(eq(jobApplications.technicianId, technicianId))
+    .orderBy(desc(jobApplications.createdAt));
 
-  async deleteJob(id: string): Promise<boolean> {
-    await db.delete(jobs).where(eq(jobs.id, id));
-    return true;
-  }
+  return results.map(row => ({
+    ...row.job_application,
+    job: row.job,                    // include job with title & status
+    customer: row.customer,          // customer details
+    technician: {
+      ...row.technician,
+      technicianProfile: row.technician_profile,
+    },
+  }));
+}
 
-  async searchJobs(filters: {
-    category?: string;
-    district?: string;
-    status?: string;
-    customerId?: string;
-    q?: string;
-    limit?: number;
-  }): Promise<JobWithCustomer[]> {
-    const results = await db.select().from(jobs).innerJoin(users, eq(jobs.customerId, users.id)).orderBy(desc(jobs.createdAt)).limit(filters.limit || 50);
-    let jobsWithCustomer = results.map(row => ({ ...row.jobs, customer: row.users }));
-    if (filters.category) jobsWithCustomer = jobsWithCustomer.filter(j => j.category === filters.category);
-    if (filters.district) jobsWithCustomer = jobsWithCustomer.filter(j => j.district === filters.district);
-    if (filters.status) jobsWithCustomer = jobsWithCustomer.filter(j => j.status === filters.status);
-    if (filters.customerId) jobsWithCustomer = jobsWithCustomer.filter(j => j.customerId === filters.customerId);
-    if (filters.q) {
-      const q = filters.q.toLowerCase();
-      jobsWithCustomer = jobsWithCustomer.filter(j => j.title.toLowerCase().includes(q) || j.description.toLowerCase().includes(q));
-    }
-    return jobsWithCustomer;
-  }
+/**
+ * Create a new job application and increment the job's application count.
+ * Returns the application with full job info for frontend.
+ */
+async createJobApplication(application: InsertJobApplication): Promise<JobApplicationWithDetails> {
+  const [created] = await db.insert(jobApplications).values(application).returning();
 
-  async getAppliedJobs(technicianId: string): Promise<JobWithCustomer[]> {
-    const apps = await db.select().from(jobApplications).innerJoin(jobs, eq(jobApplications.jobId, jobs.id)).innerJoin(users, eq(jobs.customerId, users.id)).where(eq(jobApplications.technicianId, technicianId));
-    return apps.map(row => ({ ...row.jobs, customer: row.users }));
-  }
+  // Increment the job's application count
+  await db.update(jobs)
+    .set({ applicationCount: sql`${jobs.applicationCount} + 1` })
+    .where(eq(jobs.id, application.jobId));
 
-  // Job Applications
-  async createJobApplication(application: InsertJobApplication): Promise<JobApplication> {
-    const [created] = await db.insert(jobApplications).values(application).returning();
-    await db.update(jobs).set({ applicationCount: sql`${jobs.applicationCount} + 1` }).where(eq(jobs.id, application.jobId));
-    return created;
-  }
+  // Fetch the newly created application with job & customer info
+  const [appWithJob] = await db
+    .select({
+      job_application: jobApplications,
+      job: jobs,
+      customer: users.as("customer"),
+    })
+    .from(jobApplications)
+    .innerJoin(jobs, eq(jobApplications.jobId, jobs.id))
+    .innerJoin(users.as("customer"), eq(jobs.customerId, sql`customer.id`))
+    .where(eq(jobApplications.id, created.id));
 
-  async getJobApplications(jobId: string): Promise<JobApplicationWithDetails[]> {
-    const apps = await db.select().from(jobApplications).innerJoin(users, eq(jobApplications.technicianId, users.id)).leftJoin(technicianProfiles, eq(users.id, technicianProfiles.userId)).innerJoin(jobs, eq(jobApplications.jobId, jobs.id)).where(eq(jobApplications.jobId, jobId));
-    return apps.map(row => ({ ...row.job_applications, technician: { ...row.users, technicianProfile: row.technician_profiles }, job: row.jobs }));
-  }
+  return {
+    ...appWithJob.job_application,
+    job: appWithJob.job,
+    customer: appWithJob.customer,
+  };
+}
 
-  async getApplicationByTechnicianAndJob(technicianId: string, jobId: string): Promise<JobApplication | undefined> {
-    const [app] = await db.select().from(jobApplications).where(and(eq(jobApplications.technicianId, technicianId), eq(jobApplications.jobId, jobId)));
-    return app || undefined;
-  }
+/**
+ * Get all applications for a specific job, including technician info and profile.
+ */
+async getJobApplications(jobId: string): Promise<JobApplicationWithDetails[]> {
+  const apps = await db
+    .select({
+      job_application: jobApplications,
+      job: jobs,
+      technician: users.as("technician"),
+      technician_profile: technicianProfiles,
+    })
+    .from(jobApplications)
+    .innerJoin(jobs, eq(jobApplications.jobId, jobs.id))
+    .innerJoin(users.as("technician"), eq(jobApplications.technicianId, sql`technician.id`))
+    .leftJoin(technicianProfiles, eq(sql`technician.id`, technicianProfiles.userId))
+    .where(eq(jobApplications.jobId, jobId))
+    .orderBy(desc(jobApplications.createdAt));
+
+  return apps.map(row => ({
+    ...row.job_application,
+    job: row.job,
+    technician: {
+      ...row.technician,
+      technicianProfile: row.technician_profile,
+    },
+  }));
+}
+
+/**
+ * Get all applications submitted by a technician with full job and customer info.
+ */
+async getApplicationsByTechnician(technicianId: string): Promise<JobApplicationWithDetails[]> {
+  return this.getAppliedJobs(technicianId); // Reuse unified method
+}
 
   // Reviews
   async createReview(review: InsertReview): Promise<Review> {

@@ -188,6 +188,36 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   // ===== JOBS =====
+
+app.post("/api/jobs", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const user = await storage.getUser(req.session.userId!);
+    if (!user || user.role !== "customer") {
+      return res.status(403).json({ message: "Only customers can post jobs" });
+    }
+
+    const data = insertJobSchema.parse({
+      ...req.body,
+      customerId: user.id,
+    });
+
+    // Create job
+    const newJob = await storage.createJob({
+      ...data,
+      budgetMin: data.budgetMin?.toString() || null,
+      budgetMax: data.budgetMax?.toString() || null,
+      status: "open",
+      createdAt: new Date(),
+    });
+
+    res.status(201).json(newJob); // ✅ Must use .json()
+  } catch (err: any) {
+    if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+    console.error(err);
+    res.status(500).json({ message: "Failed to post job" });
+  }
+});
+
   app.get("/api/jobs", async (req, res) => {
     try {
       const filters = {
@@ -255,7 +285,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     try {
       const job = await storage.getJob(req.params.id);
       if (!job) return res.status(404).json({ message: "Job not found" });
-      
+
       const user = await storage.getUser(req.session.userId!);
       if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -264,7 +294,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       }
 
       const applications = await storage.getJobApplications(req.params.id);
-      
+
       // If it's a technician, only show their own application
       if (user.role === "technician" && job.customerId !== user.id) {
         return res.json(applications.filter(app => app.technicianId === user.id));
@@ -335,7 +365,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       if (!job || job.customerId !== req.session.userId) return res.status(403).json({ message: "Unauthorized" });
 
       const [updated] = await db.update(jobApplications).set({ status }).where(eq(jobApplications.id, req.params.id)).returning();
-      
+
       if (status === "accepted") {
         await storage.updateJob(job.id, { status: "in_progress" });
       }
@@ -425,7 +455,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     if (!req.session.userId) return res.status(401).json({ message: "Not logged in" });
     const user = await storage.getUser(req.session.userId);
     if (!user) return res.status(401).json({ message: "User not found" });
-    
+
     const { password: _, ...userWithoutPassword } = user;
     if (user.role === "technician") {
       const profile = await storage.getTechnicianProfile(user.id);
@@ -462,7 +492,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       }
       const profile = await storage.getTechnicianProfile(user.id);
       if (!profile) return res.status(404).json({ message: "Profile not found" });
-      
+
       const updatedProfile = await storage.updateTechnicianProfile(profile.id, req.body);
       res.json(updatedProfile);
     } catch (err) {
@@ -485,7 +515,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const updates: any = {};
       if (typeof isPremium === "boolean") updates.isPremium = isPremium;
       if (verificationStatus) updates.verificationStatus = verificationStatus;
-      
+
       const profile = await storage.updateTechnicianProfile(req.params.id, updates);
       if (!profile) return res.status(404).json({ message: "Profile not found" });
       res.json(profile);
